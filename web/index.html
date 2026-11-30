@@ -813,7 +813,7 @@ en:{
   demoBanner:"Demo mode — showing the sample portfolio. Edits stay in this tab only and are not saved.",
   readOnly:"You have view-only access. Ask the owner for Contributor access to add or edit data.",
   loadSlow:"Can't reach the data store yet — figures may be out of date.", connecting:"Connecting to portfolio data…",
-  saved:"Saved", deleted:"Deleted", saveFailed:"Couldn't save: {m}", quota:"Storage is full — delete some records first.",
+  saved:"Saved", deleted:"Deleted", saveFailed:"Couldn't save: {m}", conflict:"Someone else saved this a moment ago. The screen now shows their version — please make your change again.", dSys:"System tools", dSysSub:"Full backup with attachments, moving data between servers, and a record of every change.", dTransfer:"Backup and data transfer", dHistory:"Change history", quota:"Storage is full — delete some records first.",
   emptyTitle:"No projects yet", emptyBody:"Add your first project, import a workbook, or load the sample portfolio to explore.", loadSample:"Load sample portfolio",
   noMatch:"No projects match the current filters.", confirmTitle:"Please confirm",
   confirmDeleteProject:"Delete “{n}” and its risks and milestones? This can't be undone.", confirmDelete:"Delete “{n}”? This can't be undone.",
@@ -910,7 +910,7 @@ ar:{
   demoBanner:"وضع تجريبي — تُعرض بيانات المحفظة النموذجية. التعديلات تبقى في هذه الصفحة فقط ولا تُحفظ.",
   readOnly:"لديك صلاحية عرض فقط. اطلب من المالك صلاحية مساهم لإضافة البيانات أو تعديلها.",
   loadSlow:"تعذر الوصول إلى مخزن البيانات حاليًا — قد لا تكون الأرقام محدثة.", connecting:"جارٍ الاتصال ببيانات المحفظة…",
-  saved:"تم الحفظ", deleted:"تم الحذف", saveFailed:"تعذر الحفظ: {m}", quota:"مساحة التخزين ممتلئة — احذف بعض السجلات أولًا.",
+  saved:"تم الحفظ", deleted:"تم الحذف", saveFailed:"تعذر الحفظ: {m}", conflict:"حفظ شخص آخر هذا العنصر قبل لحظات، وتعرض الشاشة الآن نسخته — يرجى إعادة التعديل.", dSys:"أدوات النظام", dSysSub:"نسخ احتياطي كامل مع المرفقات، ونقل البيانات بين الخوادم، وسجل لكل تغيير.", dTransfer:"النسخ الاحتياطي ونقل البيانات", dHistory:"سجل التغييرات", quota:"مساحة التخزين ممتلئة — احذف بعض السجلات أولًا.",
   emptyTitle:"لا توجد مشاريع بعد", emptyBody:"أضف مشروعك الأول، أو استورد ملف Excel، أو حمّل المحفظة النموذجية للاستكشاف.", loadSample:"تحميل المحفظة النموذجية",
   noMatch:"لا توجد مشاريع مطابقة لعوامل التصفية.", confirmTitle:"يرجى التأكيد",
   confirmDeleteProject:"حذف «{n}» مع مخاطره ومعالمه؟ لا يمكن التراجع عن ذلك.", confirmDelete:"حذف «{n}»؟ لا يمكن التراجع عن ذلك.",
@@ -1160,6 +1160,7 @@ async function delDoc(coll,id){
 function handleWriteErr(e){
   const code=e&&e.code;
   if(code==="invalid_argument"&&S.mode==="live"){S.canWrite=false;S.banner={kind:"info",msg:"readOnly"};render()}
+  if(code==="conflict"){toast(t("conflict"),true);return}
   toast(code==="quota_exceeded"?t("quota"):t("saveFailed",{m:(e&&e.message)||code||"error"}));
 }
 async function runBatch(items,label){ // items: [{coll,obj}|{coll,del}]
@@ -1608,6 +1609,7 @@ function vData(){
     <div class="grid" style="align-content:start"><div class="card"><h2>${esc(t("dExport"))}</h2><div class="sub">${esc(t("dExportSub"))}</div><div class="stack">
       ${downloads?`<button class="btn" data-act="export-xlsx">⤓ ${esc(t("dXlsx"))}</button><button class="btn" data-act="export-csv">⤓ ${esc(t("dCsv"))}</button><button class="btn" data-act="template">⤓ ${esc(t("dTemplate"))}</button>`:""}
       <button class="btn" data-act="copy-csv">⧉ ${esc(t("dCopy"))}</button>${downloads?"":`<p class="ro" style="margin:0">${esc(t("dNoDownload"))}</p>`}</div></div>
+    ${isAdmin()&&window.TAMKEEN_SYSTEM?`<div class="card"><h2>${esc(t("dSys"))}</h2><div class="sub">${esc(t("dSysSub"))}</div><div class="stack"><a class="btn" href="/system/import.html">⇅ ${esc(t("dTransfer"))}</a><a class="btn" href="/system/history.html">◷ ${esc(t("dHistory"))}</a></div></div>`:""}
     ${isAdmin()?`<div class="card"><h2>${esc(t("dManage"))}</h2><div class="sub">${esc(t("dManageSub"))}</div><div class="stack">${S.projects.length?"":`<button class="btn" data-act="load-sample">${esc(t("loadSample"))}</button>`}${S.projects.length?`<button class="btn danger" data-act="clear-all">${esc(t("dClear"))}</button>`:""}</div></div>`:""}</div></div>`;
 }
 

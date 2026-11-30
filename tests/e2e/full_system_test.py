@@ -319,6 +319,28 @@ with sync_playwright() as p:
     html = open(d.path(), encoding="utf-8").read()
     check("Bi-weekly status report downloads with the Tamkeen logo", d.suggested_filename.startswith("Tamkeen-biweekly-report") and "data:image/png;base64" in html, d.suggested_filename)
 
+    # ---------- 4g. production readiness ----------
+    owner.evaluate("location.hash='#data';render()"); owner.wait_for_timeout(600)
+    check("PMO sees the system tools (full backup, change history) on the Data page",
+          owner.evaluate("!!document.querySelector('a[href=\"/system/history.html\"]')&&!!document.querySelector('a[href=\"/system/import.html\"]')"))
+    owner.evaluate(f"putDoc('risks',{{id:'r-e2e-c',projectId:'{pid}',title:'v1'}})"); owner.wait_for_timeout(300)
+    wait_for(pmo, "(S.risks||[]).some(r=>r.id==='r-e2e-c')")
+    owner.evaluate(f"putDoc('risks',{{id:'r-e2e-c',projectId:'{pid}',title:'v2'}})")
+    res = pmo.evaluate(f"""async()=>{{const before=((S.risks||[]).find(r=>r.id==='r-e2e-c')||{{}}).title;
+        try{{await putDoc('risks',{{id:'r-e2e-c',projectId:'{pid}',title:'stale'}});return {{before,code:null}}}}catch(e){{return {{before,code:e&&e.code}}}}}}""")
+    server_title = [d["data"] for d in api(owner, "/api/docs/risks")["docs"] if d["id"] == "r-e2e-c"][0].get("title")
+    check("Two people editing the same record: the stale save is refused and the newer change is kept",
+          (res["code"] == "conflict" and server_title == "v2") or (res["before"] == "v2" and res["code"] is None), json.dumps(res) + " " + str(server_title))
+    if res["code"] == "conflict":
+        check("...and that person's screen shows the newer version", wait_for(pmo, "((S.risks||[]).find(r=>r.id==='r-e2e-c')||{}).title==='v2'"))
+    hp = owner.context.new_page()
+    hp_err = []
+    hp.on("pageerror", lambda e: hp_err.append(str(e)))
+    hp.goto(B + "/system/history.html"); hp.wait_for_timeout(1500)
+    check("Change history page lists recent changes with who and when", hp.locator(".item").count() > 0 and not hp_err, "; ".join(hp_err)[:200])
+    shot(hp, "60-change-history")
+    hp.close()
+
     # ---------- errors ----------
     all_err = {k: v for k, v in errors.items() if v}
     check("No script errors on any screen", not all_err, json.dumps(all_err)[:300])

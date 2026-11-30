@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Change history · Tamkeen</title>
+<link rel="icon" type="image/png" href="../data/brand/favicon.png">
+<style>
+  body{margin:0;background:#f6f3ec;font-family:Inter,"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;color:#1d1d1b}
+  header{background:#7A102E;padding:12px 24px;display:flex;align-items:center;gap:16px}
+  header img{height:34px}
+  header .sp{flex:1}
+  header button{background:transparent;color:#fff;border:1px solid #ffffff80;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+  main{max-width:1040px;margin:24px auto;padding:0 20px}
+  .card{background:#fff;border:1px solid #e4e0d6;border-radius:12px;padding:18px 20px;margin-bottom:14px}
+  h1{font-size:20px;margin:0 0 6px;color:#7A102E}
+  p{color:#5d5c57;font-size:14px;line-height:1.55;margin:4px 0 0}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  label{font-size:12.5px;color:#5d5c57;display:flex;flex-direction:column;gap:4px}
+  select,input{font:inherit;font-size:14px;padding:7px 9px;border:1px solid #d9d4c7;border-radius:8px;background:#fff;min-width:180px}
+  button.main,a.btn{background:#7A102E;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+  a.btn.light{background:#fff;color:#7A102E;border:1px solid #7A102E}
+  .item{border-top:1px solid #eee9de;padding:12px 2px}
+  .item:first-child{border-top:0}
+  .top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+  .when{color:#5d5c57;font-variant-numeric:tabular-nums}
+  .who{font-weight:600}
+  .badge{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:#eef2f6;color:#0D4261}
+  .badge.create{background:#e3f3ef;color:#0b5e4f}.badge.delete{background:#fbe9ec;color:#8A1538}.badge.import{background:#f6efdc;color:#7a5a12}
+  .what{color:#1d1d1b}
+  .proj{color:#5d5c57}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+  td,th{text-align:start;padding:5px 8px;border-bottom:1px solid #f0ece3;vertical-align:top}
+  th{color:#5d5c57;font-weight:600;font-size:12px}
+  td.f{color:#5d5c57;white-space:nowrap}
+  td.old{color:#8A1538;word-break:break-word}
+  td.new{color:#0b5e4f;word-break:break-word}
+  .more{margin-top:12px;text-align:center}
+  .empty,.err{color:#5d5c57;padding:16px 0;text-align:center}
+  .err{color:#b42318}
+</style>
+</head>
+<body>
+<header><img src="../data/brand/tamkeen-logo-white.png" alt="Tamkeen · تمكين"><span class="sp"></span><button id="lang">عربي</button></header>
+<main>
+  <div class="card">
+    <h1 data-t="title"></h1>
+    <p data-t="intro"></p>
+  </div>
+  <div class="card">
+    <div class="filters">
+      <label><span data-t="fType"></span><select id="coll"></select></label>
+      <label><span data-t="fProject"></span><select id="proj"></select></label>
+      <label><span data-t="fBy"></span><input id="by" type="search" autocomplete="off"></label>
+      <button class="main" id="go" data-t="show"></button>
+      <a class="btn light" href="/#data" data-t="back"></a>
+    </div>
+  </div>
+  <div class="card"><div id="list"></div><div class="more"><button class="main" id="moreBtn" hidden data-t="loadMore"></button></div></div>
+</main>
+<script>
+"use strict";
+const T = {
+  en: { title: "Change history", intro: "Every save, deletion and import in Tamkeen, newest first: who made it, when, and what changed. Entries can't be edited or removed.",
+        fType: "Record type", fProject: "Project", fBy: "Changed by (email)", show: "Show", back: "Back to Tamkeen", loadMore: "Load more",
+        all: "All", none: "No changes match these filters.", failed: "Couldn't load the history: ", field: "Field", before: "Before", after: "After",
+        create: "Created", update: "Changed", delete: "Deleted", import: "Imported", noDetail: "Whole record", forbidden: "Only the PMO can see the change history." },
+  ar: { title: "سجل التغييرات", intro: "كل حفظ وحذف واستيراد في تمكين، الأحدث أولاً: من قام به ومتى وما الذي تغيّر. لا يمكن تعديل السجل أو حذفه.",
+        fType: "نوع السجل", fProject: "المشروع", fBy: "بواسطة (البريد)", show: "عرض", back: "العودة إلى تمكين", loadMore: "عرض المزيد",
+        all: "الكل", none: "لا توجد تغييرات مطابقة.", failed: "تعذر تحميل السجل: ", field: "الحقل", before: "قبل", after: "بعد",
+        create: "إنشاء", update: "تعديل", delete: "حذف", import: "استيراد", noDetail: "السجل كاملاً", forbidden: "سجل التغييرات متاح لمكتب إدارة المشاريع فقط." },
+};
+const COLL = {
+  projects: ["Projects", "المشاريع"], plans: ["Work plans", "خطط العمل"], updates: ["Progress updates", "تحديثات الإنجاز"],
+  changes: ["Change requests", "طلبات التغيير"], closures: ["Closures", "الإغلاق"], risks: ["Risks", "المخاطر"],
+  milestones: ["Milestones", "المعالم"], evidence: ["Evidence", "الإثباتات"], kpis: ["KPIs", "المؤشرات"],
+  cycles: ["Reporting cycles", "دورات التقارير"], recovery: ["Recovery plans", "خطط المعالجة"], delegations: ["Delegations", "التفويضات"],
+  access: ["Users", "المستخدمون"], roles: ["Roles", "الأدوار"], directory: ["Directory", "الدليل"], settings: ["Settings", "الإعدادات"],
+};
+let lang = "en";
+try { lang = JSON.parse(localStorage.getItem("pmo.lang") || '"en"') === "ar" ? "ar" : "en"; } catch (e) { /* storage unavailable */ }
+const t = (k) => T[lang][k] || k;
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let projects = new Map(), before = 0;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.getElementById("lang").textContent = lang === "ar" ? "English" : "عربي";
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
+  const coll = document.getElementById("coll"), cur = coll.value;
+  coll.innerHTML = `<option value="">${esc(t("all"))}</option>` + Object.entries(COLL).map(([k, v]) => `<option value="${k}">${esc(v[lang === "ar" ? 1 : 0])}</option>`).join("");
+  coll.value = cur;
+  const proj = document.getElementById("proj"), pcur = proj.value;
+  proj.innerHTML = `<option value="">${esc(t("all"))}</option>` + [...projects.entries()].sort((a, b) => String(a[1].code).localeCompare(String(b[1].code), undefined, { numeric: true }))
+    .map(([id]) => `<option value="${esc(id)}">${esc(projLabel(id))}</option>`).join("");
+  proj.value = pcur;
+}
+
+function projLabel(id) {
+  const p = projects.get(id);
+  return p ? (p.code ? p.code + " · " : "") + ((lang === "ar" && p.nameAr) || p.name || id) : id || "";
+}
+
+function render(items, append) {
+  const list = document.getElementById("list");
+  const html = items.map((h) => {
+    const when = new Date(h.changedAt).toLocaleString(lang === "ar" ? "ar-QA" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+    const type = COLL[h.collection] ? COLL[h.collection][lang === "ar" ? 1 : 0] : h.collection;
+    const rows = h.action === "update" || h.action === "import"
+      ? h.changes.filter((c) => c.path !== "(record)" || h.action === "update").map((c) => `<tr><td class="f">${esc(c.path === "(record)" ? t("noDetail") : c.path)}</td><td class="old">${esc(c.from == null ? "—" : c.from)}</td><td class="new">${esc(c.to == null ? "—" : c.to)}</td></tr>`).join("")
+      : "";
+    return `<div class="item"><div class="top"><span class="when">${esc(when)}</span><span class="who">${esc(h.changedBy || "")}</span>
+      <span class="badge ${esc(h.action)}">${esc(t(h.action))}</span><span class="what">${esc(type)} · ${esc(h.docId)}</span>
+      ${h.projectId ? `<span class="proj">${esc(projLabel(h.projectId))}</span>` : ""}</div>
+      ${rows ? `<table><tr><th>${esc(t("field"))}</th><th>${esc(t("before"))}</th><th>${esc(t("after"))}</th></tr>${rows}</table>` : ""}</div>`;
+  }).join("");
+  if (append) list.insertAdjacentHTML("beforeend", html);
+  else list.innerHTML = html || `<div class="empty">${esc(t("none"))}</div>`;
+}
+
+async function load(append) {
+  const q = new URLSearchParams({ take: "50" });
+  const coll = document.getElementById("coll").value, proj = document.getElementById("proj").value, by = document.getElementById("by").value.trim();
+  if (coll) q.set("collection", coll);
+  if (proj) q.set("projectId", proj);
+  if (by) q.set("by", by);
+  if (append && before) q.set("before", String(before));
+  try {
+    const res = await fetch("/api/history?" + q, { credentials: "same-origin", headers: { Accept: "application/json" } });
+    if (res.status === 401) { location.href = "/signin?returnUrl=" + encodeURIComponent("/system/history.html"); return; }
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 403) throw new Error(t("forbidden"));
+    if (!res.ok) throw new Error(j.error || res.statusText);
+    render(j.items, append);
+    if (j.items.length) before = j.items[j.items.length - 1].id;
+    document.getElementById("moreBtn").hidden = !j.more;
+  } catch (e) {
+    document.getElementById("list").innerHTML = `<div class="err">${esc(t("failed") + e.message)}</div>`;
+  }
+}
+
+document.getElementById("lang").onclick = () => {
+  lang = lang === "ar" ? "en" : "ar";
+  try { localStorage.setItem("pmo.lang", JSON.stringify(lang)); } catch (e) { /* storage unavailable */ }
+  applyLang();
+  load(false);
+};
+document.getElementById("go").onclick = () => { before = 0; load(false); };
+document.getElementById("moreBtn").onclick = () => load(true);
+document.getElementById("by").addEventListener("keydown", (e) => { if (e.key === "Enter") { before = 0; load(false); } });
+
+(async () => {
+  const pre = new URLSearchParams(location.search);
+  try {
+    const r = await fetch("/api/docs/projects", { credentials: "same-origin" });
+    if (r.ok) projects = new Map((await r.json()).docs.map((d) => [d.id, { code: d.data.code, name: d.data.name, nameAr: d.data.nameAr }]));
+  } catch (e) { /* project names are optional */ }
+  applyLang();
+  if (pre.get("projectId")) document.getElementById("proj").value = pre.get("projectId");
+  if (pre.get("collection")) document.getElementById("coll").value = pre.get("collection");
+  load(false);
+})();
+</script>
+</body>
+</html>

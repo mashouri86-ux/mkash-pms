@@ -27,15 +27,18 @@
   </div>
   <div class="card">
     <h2>Import</h2>
-    <p>Choose a <b>tamkeen-migration.json</b> or <b>tamkeen-backup-….json</b> file.</p>
-    <input type="file" id="f" accept=".json,application/json">
+    <p>Choose a <b>tamkeen-full-backup-….zip</b> (records and attachments), a <b>tamkeen-backup-….json</b> or a <b>tamkeen-migration.json</b> file.</p>
+    <p dir="rtl">اختر ملف النسخة الاحتياطية الكاملة (zip) أو ملف JSON.</p>
+    <input type="file" id="f" accept=".zip,.json,application/zip,application/json">
     <button id="go" style="margin-inline-start:8px">Import</button>
     <pre id="out" hidden></pre>
   </div>
   <div class="card">
     <h2>Backup</h2>
-    <p>Download every record (projects, work plans, updates, approvals, change requests, closures, KPIs, users, settings) as one file. Uploaded files are kept in the database backup.</p>
-    <a class="btn light" href="/api/export">Download backup</a>
+    <p><b>Full backup</b>: every record (projects, work plans, updates, approvals, change requests, closures, KPIs, users, settings) and every uploaded file (evidence, charters, closure reports), in one zip. Use it to move Tamkeen to another server: import the zip there and nothing is lost.</p>
+    <p dir="rtl"><b>نسخة احتياطية كاملة</b>: كل السجلات وكل الملفات المرفقة في ملف واحد، لنقل تمكين إلى خادم آخر دون فقدان أي شيء.</p>
+    <a class="btn" href="/api/export?files=true">Download full backup (zip)</a>
+    <a class="btn light" href="/api/export" style="margin-inline-start:8px">Records only (JSON)</a>
     <a class="btn light" href="/" style="margin-inline-start:8px">Back to Tamkeen</a>
   </div>
 </main>
@@ -46,10 +49,11 @@ document.getElementById("go").onclick = async () => {
   if (!f) { out.textContent = "Choose a file first."; out.className = "err"; return; }
   out.textContent = "Importing…";
   try {
-    const res = await fetch("/api/import", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: await f.text() });
+    const isZip = /\.zip$/i.test(f.name);
+    const res = await fetch("/api/import", { method: "POST", credentials: "same-origin", headers: { "Content-Type": isZip ? "application/zip" : "application/json" }, body: f });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || res.statusText);
-    out.textContent = "Done.\n" + Object.entries(j.imported).map(([c, v]) => c + ": " + (typeof v === "string" ? v : `${v.added} added, ${v.updated} updated, ${v.unchanged} unchanged`)).join("\n");
+    out.textContent = "Done.\n" + Object.entries(j.imported).map(([c, v]) => c + ": " + (typeof v === "string" ? v : c === "files" ? `${v.added} added, ${v.unchanged} already there${v.missing ? `, ${v.missing} missing from the zip` : ""}` : `${v.added} added, ${v.updated} updated, ${v.unchanged} unchanged`)).join("\n");
   } catch (e) { out.textContent = "Import failed: " + e.message; out.className = "err"; }
 };
 </script>

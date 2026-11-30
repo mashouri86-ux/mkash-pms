@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
 using MKAsh.Api.Auth;
@@ -94,7 +95,35 @@ builder.Services.AddScoped<Seeder>();
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = AssetsController.MaxBytes + 1024 * 1024);
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
+// ---- Hosting behind the ministry's network gateway (load balancer, firewall or reverse proxy) ----
+// When HTTPS ends at a gateway, the server must take the original address and scheme from the
+// X-Forwarded-* headers, or Microsoft sign-in sends people back to the wrong address.
+// Turn on only when the server can be reached through the gateway alone (Hosting:BehindProxy=true).
+var behindProxy = cfg.GetValue("Hosting:BehindProxy", false);
+if (behindProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+#pragma warning disable CS0618, ASPDEPR005 // trust the gateway, whatever its address
+        o.KnownNetworks.Clear();
+#pragma warning restore CS0618, ASPDEPR005
+        o.KnownProxies.Clear();
+        var hosts = cfg.GetSection("Hosting:AllowedForwardedHosts").Get<string[]>();
+        if (hosts is { Length: > 0 }) o.AllowedHosts = hosts;
+    });
+}
+builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(365));
+
 var app = builder.Build();
+
+if (behindProxy) app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment())
+{
+    // Production: HTTPS only. Browsers remember this for a year (HSTS).
+    app.UseHsts();
+    if (cfg.GetValue("Hosting:HttpsRedirection", true)) app.UseHttpsRedirection();
+}
 
 app.UseExceptionHandler(e => e.Run(async ctx =>
 {
@@ -130,7 +159,16 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache",
 });
 app.MapControllers();
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+// Health check for IT monitoring and load balancers: 200 when the server and its database are up, 503 otherwise.
+static async Task<IResult> Health(PmsDbContext db, CancellationToken ct)
+{
+    var dbOk = false;
+    try { dbOk = await db.Database.CanConnectAsync(ct); } catch (Exception) { dbOk = false; }
+    return dbOk ? Results.Ok(new { status = "ok", database = "ok" })
+                : Results.Json(new { status = "unhealthy", database = "unreachable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+}
+app.MapGet("/api/health", Health).AllowAnonymous();
+app.MapGet("/health", Health).AllowAnonymous();
 // Logos are public so the sign-in page can show them.
 app.MapGet("/data/brand/{file}", (string file, IWebHostEnvironment env) =>
 {
@@ -154,6 +192,7 @@ using (var scope = app.Services.CreateScope())
             {
                 if (!useSqlite && db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
                 else await db.Database.EnsureCreatedAsync();
+                await ChangeHistory.EnsureSchemaAsync(db, useSqlite); // adds the change-history table to older databases
                 break;
             }
             catch (Exception ex) when (attempt < 20 && ex is Microsoft.Data.SqlClient.SqlException or Microsoft.Data.Sqlite.SqliteException)
