@@ -1,5 +1,7 @@
 # Setup and deployment
 
+For a full installation on ministry servers (IIS or Azure), with a go-live checklist, see the [deployment guide for IT](deployment-guide.md).
+
 ## 1. Database
 SQL Server 2019 or later. Create an empty database, for example `MKAshPMS`, and a login the server can use. Set the connection string as a secret or environment variable:
 
@@ -38,6 +40,14 @@ dotnet publish src/MKAsh.Api -c Release -o out     # includes the screens (web/)
 ```
 Host `out/` on IIS (with the ASP.NET Core Hosting Bundle) or in a container, behind HTTPS. Uploaded files are stored in the database, up to 20 MB each. Include the database in the normal backups.
 
+Health check: `/health` (no sign-in) returns 200 when the server and database are up, 503 otherwise.
+
+## 5. Full backup and moving servers
+**Data → System tools → Backup and data transfer** (`/system/import.html`, PMO only):
+- **Download full backup (zip)**: every record and every uploaded file. Import it on another server and nothing is lost.
+- **Records only (JSON)**: the records without the files.
+- **Import** accepts the zip, a backup JSON or the dashboard's migration file. Records and files are matched by id, so importing twice changes nothing.
+
 ## Configuration reference
 | Key | Default | Meaning |
 |---|---|---|
@@ -48,4 +58,7 @@ Host `out/` on IIS (with the ASP.NET Core Hosting Bundle) or in a container, beh
 | `Pms:Owners` | `[]` | Emails with owner rights |
 | `Dev:FirstUserIsOwner` | `true` | Test systems: the first person to sign in becomes the owner |
 | `Seed:OnStartup` | `false` | Load `database/seed/docs` into an empty database |
-| `Database:MigrateOnStartup` | `true` | Create the tables at start-up |
+| `Database:MigrateOnStartup` | `true` | Create the tables at start-up (and add new ones to an older database) |
+| `Hosting:BehindProxy` | `false` | `true` when HTTPS ends at a gateway or load balancer: take the address and scheme from X-Forwarded-* headers |
+| `Hosting:AllowedForwardedHosts` | `[]` | With `BehindProxy`: the only addresses accepted from the gateway |
+| `Hosting:HttpsRedirection` | `true` | Outside Development, redirect HTTP to HTTPS (with HSTS) |

@@ -93,5 +93,26 @@ check "7/9. Whoever entered a baseline can't sign it off (403)" '[ "$(put $owner
 check "7/9. Another PMO member can" '[ "$(put $other kpis/K-SMOKE "{\"target\":10,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"someone@example.org\"}}")" = 204 ]'
 check "Deleting a risk is reported to other screens" '[ "$(code $other -X DELETE $BASE/api/docs/risks/r-smoke)" = 204 ] && [ "$(as $owner "$BASE/api/sync?since=$T0" | jq -r "[.changes[] | select(.id==\"r-smoke\")][-1].deleted")" = true ]'
 
+# ---------------- production readiness ----------------
+check "Health check reports the database (for IT monitoring)" '[ "$(curl -s $BASE/health | jq -r .database)" = ok ]'
+hdr() { local jar=$1; shift; curl -s -D - -o /dev/null -b "$jar" "$@" | tr -d '\r' | awk -F': ' 'tolower($1)=="x-version"{print $2}'; }
+V1=$(hdr $owner -X PUT -H "$H" --data-binary '{"projectId":"x","title":"Versioned"}' $BASE/api/docs/risks/r-ver)
+check "Every save returns the record's new version" '[ -n "$V1" ]'
+check "The page gets each record's version with the data" '[ "$(as $owner $BASE/api/docs/risks | jq -r ".docs[] | select(.id==\"r-ver\") | .v")" = "$V1" ]'
+V2=$(hdr $owner -X PUT -H "$H" -H "If-Match: $V1" --data-binary '{"projectId":"x","title":"Versioned, edited"}' $BASE/api/docs/risks/r-ver)
+check "A save based on the latest version goes through" '[ -n "$V2" ] && [ "$V2" != "$V1" ]'
+check "A save based on an older version is refused (409), nothing is overwritten" '[ "$(code $owner -X PUT -H "$H" -H "If-Match: $V1" --data-binary "{\"projectId\":\"x\",\"title\":\"Stale\"}" $BASE/api/docs/risks/r-ver)" = 409 ] && [ "$(as $owner $BASE/api/docs/risks | jq -r ".docs[] | select(.id==\"r-ver\") | .data.title")" = "Versioned, edited" ]'
+check "...and the refusal carries the current version for the screen" '[ "$(as $owner -X PUT -H "$H" -H "If-Match: $V1" --data-binary "{\"projectId\":\"x\",\"title\":\"Stale\"}" $BASE/api/docs/risks/r-ver | jq -r .current.title)" = "Versioned, edited" ]'
+check "A deletion based on an older version is refused (409)" '[ "$(code $owner -X DELETE -H "If-Match: $V1" $BASE/api/docs/risks/r-ver)" = 409 ]'
+check "Change history records who changed what, before and after" 'as $owner "$BASE/api/history?collection=risks&docId=r-ver" | jq -e ".items[0].changedBy==\"owner@example.org\" and .items[0].action==\"update\" and (.items[0].changes[] | select(.path==\"title\") | .from==\"Versioned\" and .to==\"Versioned, edited\")" >/dev/null'
+check "History lists changes to a project's work plan activity by activity" 'as $owner "$BASE/api/history?collection=plans&projectId=$P1" | jq -e "[.items[].changes[].path | select(test(\"^acts\\\\[\"))] | length > 0" >/dev/null'
+check "History records deletions" '[ "$(code $owner -X DELETE -H "If-Match: $V2" $BASE/api/docs/risks/r-ver)" = 204 ] && [ "$(as $owner "$BASE/api/history?collection=risks&docId=r-ver" | jq -r .items[0].action)" = delete ]'
+check "Only the PMO can see the change history (403)" '[ "$(code $pm $BASE/api/history)" = 403 ]'
+as $owner -o $J/full.zip "$BASE/api/export?files=true"
+check "Full backup holds the records and every uploaded file" 'unzip -l $J/full.zip | grep -q "tamkeen-backup.json" && unzip -p $J/full.zip "files/$id" | cmp -s - $J/proof.pdf && unzip -p $J/full.zip files/manifest.json | jq -e "map(.id) | index(\"$id\") != null" >/dev/null'
+check "Importing a full backup works and recognises files already there" '[ "$(as $owner -X POST -H "Content-Type: application/zip" --data-binary @$J/full.zip $BASE/api/import | jq -r .imported.files.unchanged)" -ge 1 ]'
+check "Importing a records-only JSON file still works" '[ "$(code $owner -X POST -H "$H" --data-binary "{\"collections\":{\"risks\":[{\"id\":\"r-imp\",\"projectId\":\"x\",\"title\":\"Imported\"}]}}" $BASE/api/import)" = 200 ] && [ "$(as $owner "$BASE/api/history?docId=r-imp" | jq -r .items[0].action)" = import ]'
+check "System pages are served (data transfer, change history)" '[ "$(code $owner $BASE/system/history.html)" = 200 ] && [ "$(code $owner $BASE/system/import.html)" = 200 ]'
+
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

@@ -17,13 +17,13 @@
 
   function apiError(status, message) {
     const e = new Error(message || "Request failed (" + status + ")");
-    e.code = status === 403 ? "permission_denied" : status === 401 ? "unauthenticated" : status === 413 ? "too_large" : "unavailable";
+    e.code = status === 403 ? "permission_denied" : status === 401 ? "unauthenticated" : status === 413 ? "too_large" : status === 409 ? "conflict" : "unavailable";
     e.status = status;
     return e;
   }
 
-  async function call(method, url, body, isForm) {
-    const opt = { method, credentials: "same-origin", headers: { Accept: "application/json" } };
+  async function request(method, url, body, isForm, headers) {
+    const opt = { method, credentials: "same-origin", headers: Object.assign({ Accept: "application/json" }, headers || {}) };
     if (body !== undefined) {
       if (isForm) opt.body = body;
       else {
@@ -37,7 +37,7 @@
       location.href = "/signin?returnUrl=" + encodeURIComponent(location.pathname + location.hash);
       throw apiError(401);
     }
-    if (res.status === 204) return null;
+    if (res.status === 204) return { data: null, res };
     const text = await res.text();
     let data = null;
     try {
@@ -50,12 +50,23 @@
       e.code = "unavailable";
       throw e;
     }
+    if (res.status === 409 && data && data.error === "conflict") {
+      // Someone else saved this record since this screen last saw it. Nothing was written.
+      const e = apiError(409, data.message);
+      e.code = "conflict";
+      e.current = data.current;
+      e.version = data.version;
+      e.deleted = !!data.deleted;
+      throw e;
+    }
     if (!res.ok) throw apiError(res.status, data && data.error);
-    return data;
+    return { data, res };
   }
+  const call = async (method, url, body, isForm) => (await request(method, url, body, isForm)).data;
 
   // ---------------- db ----------------
   const cache = {}; // collection -> Map(id -> data)
+  const versions = {}; // collection -> Map(id -> version the server last reported)
   const listeners = {}; // collection -> [callback]
   let since = 0;
   let polling = false;
@@ -84,8 +95,17 @@
       const touched = new Set();
       for (const c of r.changes) {
         if (!cache[c.collection]) continue; // nobody listens to it
-        if (c.deleted) cache[c.collection].delete(c.id);
-        else cache[c.collection].set(c.id, c.data);
+        const vs = (versions[c.collection] = versions[c.collection] || new Map());
+        // A poll that started before this screen's own save can bring back the older copy: keep the newer one.
+        const known = vs.get(c.id);
+        if (known && c.v && BigInt(c.v) < BigInt(known)) continue;
+        if (c.deleted) {
+          cache[c.collection].delete(c.id);
+          vs.delete(c.id);
+        } else {
+          cache[c.collection].set(c.id, c.data);
+          vs.set(c.id, c.v);
+        }
         touched.add(c.collection);
       }
       touched.forEach(emit);
@@ -96,6 +116,30 @@
   }
 
   function collection(coll) {
+    // Saves send the version this screen last saw (If-Match). If someone else saved in between, the
+    // server refuses (409): the screen then shows their version and the person makes the change again.
+    async function write(method, url, data, id) {
+      id = id || decodeURIComponent(url.split("/").pop());
+      const known = versions[coll] && versions[coll].get(id);
+      try {
+        const { res } = await request(method, url, data, false, known ? { "If-Match": String(known) } : {});
+        const v = res.headers.get("X-Version");
+        return v || null; // kept as text: the server's version numbers are too large for JavaScript numbers
+      } catch (e) {
+        if (e.code === "conflict" && cache[coll]) {
+          const vs = (versions[coll] = versions[coll] || new Map());
+          if (e.deleted || !e.current) {
+            cache[coll].delete(id);
+            vs.delete(id);
+          } else {
+            cache[coll].set(id, e.current);
+            vs.set(id, e.version);
+          }
+          emit(coll);
+        }
+        throw e;
+      }
+    }
     return {
       onSnapshot(cb, onError) {
         (listeners[coll] = listeners[coll] || []).push(cb);
@@ -105,6 +149,7 @@
           call("GET", "/api/docs/" + encodeURIComponent(coll))
             .then((r) => {
               cache[coll] = new Map(r.docs.map((d) => [d.id, d.data]));
+              versions[coll] = new Map(r.docs.map((d) => [d.id, d.v]));
               if (!since || r.now < since) since = r.now;
               emit(coll);
               if (!polling) {
@@ -127,13 +172,15 @@
             return { id, exists: !!d, data: () => d };
           },
           async set(data) {
-            await call("PUT", url, data);
+            const res = await write("PUT", url, data);
             (cache[coll] = cache[coll] || new Map()).set(id, JSON.parse(JSON.stringify(data)));
+            if (res) (versions[coll] = versions[coll] || new Map()).set(id, res);
             emit(coll);
           },
           async delete() {
-            await call("DELETE", url);
+            await write("DELETE", url);
             if (cache[coll]) cache[coll].delete(id);
+            if (versions[coll]) versions[coll].delete(id);
             emit(coll);
           },
         };
@@ -187,6 +234,8 @@
   };
 
   const caps = { db: { collection }, user, assets, downloads };
+  // Lets the screens show system-only tools (backup with attachments, change history).
+  window.TAMKEEN_SYSTEM = true;
   window.claude = {
     use: async (name) => {
       if (!(name in caps)) throw Object.assign(new Error("Capability not available: " + name), { code: "unavailable" });

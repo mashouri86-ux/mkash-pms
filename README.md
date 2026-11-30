@@ -29,13 +29,13 @@ The log is at `/tmp/mkash.log`. To restart, run `bash scripts/dev-start.sh`.
 
 ## Moving data from the dashboard
 
-Open **/system/import.html** while signed in as PMO, choose the migration file (`tamkeen-migration.json`) and click **Import**. Records are matched by id, so importing twice changes nothing. The same page downloads a full backup.
+Open **/system/import.html** while signed in as PMO, choose the migration file (`tamkeen-migration.json`) and click **Import**. Records are matched by id, so importing twice changes nothing. The same page downloads a full backup: a zip with every record and every attachment, for moving Tamkeen to another server.
 
 The migration file holds staff emails, so it is kept out of Git and handed over separately.
 
 ## Run it on a server
 
-See [docs/setup.md](docs/setup.md) for the database, Entra ID sign-in and hosting.
+See the [deployment guide for IT](docs/deployment-guide.md) (IIS or Azure, settings, data move, go-live checklist) and [docs/setup.md](docs/setup.md).
 
 ## Checks
 
@@ -57,3 +57,4 @@ GitHub Actions runs the following on every push (`.github/workflows/ci.yml`):
 - [Roles and permissions](docs/roles.md)
 - [Business rules](docs/business-rules.md)
 - [Setup and deployment](docs/setup.md)
+- [Deployment guide for IT](docs/deployment-guide.md)

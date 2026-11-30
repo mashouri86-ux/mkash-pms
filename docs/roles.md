@@ -22,7 +22,7 @@ Each person has exactly one role, set on the **Users** page. The server enforces
 
 **Sector leads** are linked to projects by the lead name on the project (for example `مها العطية`). They approve their projects' updates, change requests (first step) and closures. When a project's lead has no account, the PMO approves instead.
 
-**Project managers** edit only the projects assigned to them. Their changes wait for approval, while PMO changes are approved immediately.
+**Project managers** edit only the projects assigned to them. Their changes wait for approval. PMO members' own changes also go for approval (no self-approval).
 
 ## Workflows
 

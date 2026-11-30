@@ -24,6 +24,8 @@ jobs:
           test -f out/wwwroot/index.html
           test -f out/wwwroot/system/claude-shim.js
           test -f out/wwwroot/data/brand/tamkeen-logo.png
+          test -f out/wwwroot/system/history.html
+          grep -q 'maxAllowedContentLength' out/web.config
           echo "Release package OK: $(du -sh out | cut -f1)"
 
   web:
