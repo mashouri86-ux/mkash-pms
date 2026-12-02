@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply re-estimated budgets · Tamkeen</title>
+<link rel="icon" type="image/png" href="../data/brand/favicon.png">
+<style>
+  body{margin:0;background:#f6f3ec;font-family:Inter,"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;color:#1d1d1b}
+  header{background:#7A102E;padding:12px 24px;display:flex;align-items:center;gap:16px}
+  header img{height:34px}
+  main{max-width:760px;margin:28px auto;padding:0 20px}
+  .card{background:#fff;border:1px solid #e4e0d6;border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  h1{font-size:20px;margin:0 0 6px;color:#7A102E} h2{font-size:15px;margin:0 0 8px}
+  p{color:#5d5c57;font-size:14px;line-height:1.55;margin:6px 0 12px}
+  button,.btn{background:#7A102E;color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn.light{background:#fff;color:#7A102E;border:1px solid #7A102E}
+  pre{background:#f6f3ec;border-radius:8px;padding:12px;font-size:12.5px;white-space:pre-wrap}
+  .err{color:#b42318}
+  table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;border-bottom:1px solid #eee;text-align:start}td.n{text-align:end;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><img src="../data/brand/tamkeen-logo-white.png" alt="Tamkeen · تمكين"></header>
+<main>
+  <div class="card">
+    <h1>Apply re-estimated budgets (NDS3 portfolio revision)</h1>
+    <p>Sets the budget of 30 projects to the re-estimated budget (الموازنة المعاد تقديرها). Only the budget changes; every other field is kept. PMO only. Running it twice changes nothing.</p>
+    <p dir="rtl">يحدّث ميزانية 30 مشروعًا إلى الموازنة المعاد تقديرها. لا يتغير أي حقل آخر. لمكتب إدارة المشاريع فقط.</p>
+    <button id="go">Apply budgets</button>
+    <a class="btn light" href="/" style="margin-inline-start:8px">Back to Tamkeen</a>
+    <pre id="out" hidden></pre>
+  </div>
+  <div class="card"><table id="t"><thead><tr><th>Code</th><th>Old</th><th>New</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+</main>
+<script>
+const B = {"pmpqi121123": ["1.2.1 + 1.2.3", 4800000, 4435798], "pmwncxpqqobykv": ["1.1.1", 16350000, 17940000], "pmwncxpqwk0w6r": ["1.1.4", 6900000, 4000000], "pmwncxpqwlz9n3": ["1.1.5", 1500000, 0], "pmwncxpqwt8mmu": ["1.1.7", 1500000, 0], "pmwncxpqxqrxra": ["1.2.2", 0, 2650000], "pmwncxpqyrslxz": ["1.4.1", 3000000, 2936000], "pmwncxpqz1w09h": ["1.4.2", 1500000, 500000], "pmwncxpqzfgnic": ["1.4.3", 4000000, 0], "pmwncxpr0es5z7": ["2.1.3", 7000000, 0], "pmwncxpr0ih4g8": ["2.2.1", 2000000, 0], "pmwncxpr0ntgzm": ["2.1.2", 6000000, 2343500], "pmwncxpr0tqli1": ["2.1.1", 7000000, 4480000], "pmwncxpr1fxlk9": ["3.2.1", 3000000, 0], "pmwncxpr1lr8bq": ["3.1.3", 2500000, 0], "pmwncxpr271dze": ["3.2.2", 17000000, 0], "pmwncxpr2gbjxa": ["3.2.4", 13966274, 13800000], "pmwncxpr2pt8ak": ["3.2.6", 2430000, 0], "pmwncxpr2rsr2o": ["3.2.3", 3000000, 1000000], "pmwncxpr3bqbgx": ["3.3.2", 3000000, 0], "pmwncxpr3gji5e": ["3.3.1", 10000000, 0], "pmwncxpr3oif7o": ["3.3.3", 8000000, 0], "pmwncxpr4dq3ab": ["3.3.4", 1000000, 0], "pmwncxpr4tnsoj": ["3.4.1", 8300000, 3120000], "pmwncxpr5sw3az": ["4.2.2", 3500000, 0], "pmwncxpr6molou": ["5.1.1", 1000000, 0], "pmwncxpr6y571r": ["4.3.1", 9750000, 0], "pmwncxprb6rube": ["5.1.4", 1000000, 0], "pmwncxprbpfdlk": ["5.2.1", 6000000, 0], "pmwncxprcandbr": ["6.2.2", 500000, 0]};
+const fmt = n => Number(n).toLocaleString("en-US");
+const tb = document.querySelector("#t tbody");
+const rowOf = {};
+for (const [id, [code, old, neu]] of Object.entries(B).sort((a, b) => a[1][0].localeCompare(b[1][0], "en", {numeric: true}))) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${code}</td><td class="n">${fmt(old)}</td><td class="n">${fmt(neu)}</td><td>—</td>`;
+  tb.appendChild(tr); rowOf[id] = tr.lastChild;
+}
+document.getElementById("go").onclick = async () => {
+  const out = document.getElementById("out"), btn = document.getElementById("go");
+  out.hidden = false; out.className = ""; out.textContent = "Working…"; btn.disabled = true;
+  let done = 0, same = 0, failed = 0;
+  try {
+    const res = await fetch("/api/docs/projects", { credentials: "same-origin" });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || res.statusText);
+    const byId = Object.fromEntries((j.docs || []).map(d => [d.id, d]));
+    for (const [id, [code, , neu]] of Object.entries(B)) {
+      const d = byId[id], cell = rowOf[id];
+      if (!d) { cell.textContent = "Not found"; cell.className = "err"; failed++; continue; }
+      if (+d.data.budget === neu) { cell.textContent = "Already set"; same++; continue; }
+      const r = await fetch("/api/docs/projects/" + encodeURIComponent(id), { method: "PUT", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "If-Match": d.v }, body: JSON.stringify({ ...d.data, budget: neu }) });
+      if (r.ok) { cell.textContent = "Updated (was " + fmt(d.data.budget || 0) + ")"; done++; }
+      else { const e = await r.json().catch(() => ({})); cell.textContent = "Failed: " + (e.message || e.error || r.status); cell.className = "err"; failed++; }
+    }
+    out.textContent = `Done. ${done} updated, ${same} already set, ${failed} failed.` + (failed ? " Run it again, or check you are signed in as the PMO." : " Refresh Tamkeen to see them.");
+    if (failed) out.className = "err";
+  } catch (e) { out.textContent = "Failed: " + e.message + " (are you signed in to Tamkeen as the PMO?)"; out.className = "err"; }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>
