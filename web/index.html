@@ -2996,7 +2996,7 @@ function kpiList(){if(!KPIS)return [];const cat=S.kpiCat||"strategic";let L=(KPI
   else if(!["pmo","executive"].includes(S.role))L=L.filter(k=>sameP(kpiDoc(k.id).ownerEmail,ME()));
   if(S.kpiOut)L=L.filter(k=>String(k.outcome)===String(S.kpiOut));
   return L}
-const kpiVal=(v,u)=>v===""||v==null?'<span class="psub">—</span>':esc(num(+v,(+v%1)?1:0))+(u?`<span class="psub"> ${esc(u)}</span>`:"");
+const kpiVal=(v,u)=>v===""||v==null?'<span class="psub">—</span>':esc(num(+v,Math.min(2,(String(+v).split(".")[1]||"").length)))+(u?`<span class="psub"> ${esc(u)}</span>`:"");
 function kpiStChip(s){if(s==="noLinks")return `<span class="chip"><span class="ico c-onHold">○</span>${esc(t("kpiNoLinks"))}</span>`;return statusChip(s)}
 function vKpis(){
   if(!kpiCanSee())return `<div class="card"><div class="empty"><h3>${esc(t("kpiNoAccess"))}</h3></div></div>`;
