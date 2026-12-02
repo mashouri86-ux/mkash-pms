@@ -13,7 +13,8 @@ namespace MKAsh.Api.Data;
 ///  3. a published reporting cycle is frozen and takes no more submissions;
 /// 10. critical risks (score 15 or more) need an owner, a mitigation and a due date;
 /// 11. delegations: the PMO delegates anyone's duties; a sector lead may delegate their own approvals;
-///  9. a KPI's named owner may update its current value and its values by year (and nothing else).
+///  9. a KPI's named owner may update its current value and its values by year (and nothing else);
+///  a project's budget (the re-estimated budget) is set only by the PMO, directly or through an approved change request.
 /// </summary>
 public static class GovernanceRules
 {
@@ -28,6 +29,8 @@ public static class GovernanceRules
     private static string S(JsonNode? n, string k) => n?[k]?.ToString() ?? "";
     private static bool Same(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+    private static double Num(JsonNode? n) =>
+        double.TryParse(n?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && double.IsFinite(v) ? v : 0;
     private static string? ProjectOf(string collection, string id, JsonNode? n) =>
         n is null ? null : collection is "projects" or "plans" ? id : S(n, "projectId");
 
@@ -96,6 +99,10 @@ public static class GovernanceRules
                     return new(403, "The person who entered a KPI's baseline and target can't sign them off.");
                 break;
         }
+
+        // Project budget: PMO only
+        if (collection == "projects" && !admin && Num(neu["budget"]) != Num(old?["budget"]))
+            return new(403, "Only the PMO can change a project's budget.");
 
         // 10. Critical risks
         if (collection == "risks")
