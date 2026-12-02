@@ -243,6 +243,17 @@ with sync_playwright() as p:
     check("NPC 'yes' approves the request and the new budget is applied to the project", crs[cid]["status"] == "approved" and proj.get("budget") == 1234567, f"{crs[cid]['status']} budget={proj.get('budget')}")
     check("Other screens see the new budget (live update)", wait_for(lead, f"+projById('{pid}').budget===1234567"))
 
+    # ---------- 4c2. budget is PMO-only ----------
+    pm.evaluate(f"openForm('projects',projById('{pid}'),false)"); pm.wait_for_timeout(400)
+    pm_has = pm.evaluate("!!document.querySelector('#frm [name=budget]')"); pm.evaluate("closeModal()")
+    pmo.evaluate(f"openForm('projects',projById('{pid}'),false)"); pmo.wait_for_timeout(400)
+    pmo_has = pmo.evaluate("!!document.querySelector('#frm [name=budget]')"); pmo.evaluate("closeModal()")
+    check("Project form: the PMO sees the budget field, the project manager doesn't", pmo_has and not pm_has, f"pmo={pmo_has} pm={pm_has}")
+    code = pm.evaluate(f"""async()=>{{const p={{...projById('{pid}')}};p.budget=999;
+        const r=await fetch('/api/docs/projects/'+encodeURIComponent(p.id),{{method:'PUT',credentials:'same-origin',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(p)}});return r.status}}""")
+    proj = {d["id"]: d["data"] for d in api(owner, "/api/docs/projects")["docs"]}[pid]
+    check("The server refuses a budget change from a project manager", code == 403 and proj.get("budget") == 1234567, f"{code} budget={proj.get('budget')}")
+
     # ---------- 4d. KPI value ----------
     pmo.evaluate("location.hash='#kpis'"); pmo.wait_for_timeout(800)
     kid = pmo.evaluate("KPIS&&KPIS.strategic[0].id")
