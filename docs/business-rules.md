@@ -79,3 +79,9 @@ Every rule below is checked by the server on each save, not only on screen.
 | 11 | Delegation | A sector lead can delegate their own approvals for a period (Approvals page). The PMO can delegate a project manager's duties or a lead's approvals (Users page). The delegate gets the same rights for the period only, and everything is recorded under their own name. |
 
 Evidence (proof of completion) stays optional: it is encouraged, never required to mark an activity done.
+
+## KPI values by year
+Each KPI keeps its actual values by year (`history` in its KPI record, for example `{"2019": 2.62, "2020": 2.48}`). The KPIs page shows them from 2019 to the latest year with data: a small trend line in the table and, when a KPI is opened, the actual trend chart with each year's change from the year before. A change is green when it moves towards the target and red when it moves away (`better`: `up` or `down`); without a direction it is grey. The PMO enters the values in **Edit KPI → Values by year**, and a KPI's named owner can update them with its current value. The first values (14 national KPIs, 2006–2024) come from the presentation "مؤشرات الأداء المرتبطة بالمشاريع الاستراتيجية" of 26 July 2026 and are loaded with the starting data (`database/seed/docs/kpis.json`).
+
+## Budget
+Screens, charts and reports show **actual spend**, not the approved budget. The budget stays in the stored project records (and in the change-request form, which follows the NPC template), but is no longer shown or exported. Until actual spend is entered on a project, money figures show "—".
