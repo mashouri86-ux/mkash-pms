@@ -13,7 +13,7 @@ namespace MKAsh.Api.Data;
 ///  3. a published reporting cycle is frozen and takes no more submissions;
 /// 10. critical risks (score 15 or more) need an owner, a mitigation and a due date;
 /// 11. delegations: the PMO delegates anyone's duties; a sector lead may delegate their own approvals;
-///  9. a KPI's named owner may update its current value (and nothing else).
+///  9. a KPI's named owner may update its current value and its values by year (and nothing else).
 /// </summary>
 public static class GovernanceRules
 {
@@ -35,7 +35,7 @@ public static class GovernanceRules
     public static bool IsKpiOwnerValueUpdate(JsonObject? old, JsonObject neu, string email)
     {
         if (old is null || !Same(S(old, "ownerEmail"), email) || !Same(S(neu, "ownerEmail"), email)) return false;
-        string[] free = { "current", "curYear", "curAt", "curBy", "valueNote", "updatedAt", "by" };
+        string[] free = { "current", "curYear", "curAt", "curBy", "valueNote", "history", "updatedAt", "by" };
         var a = old.DeepClone().AsObject();
         var b = neu.DeepClone().AsObject();
         foreach (var k in free) { a.Remove(k); b.Remove(k); }
