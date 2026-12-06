@@ -665,6 +665,9 @@ td{font-size:13px}
 .kt-years{border:1px solid var(--border);border-radius:10px;padding:10px 12px 12px;margin:0}.kt-years legend{font-size:12.5px;font-weight:600;padding:0 6px}
 .kt-yg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.kt-yg label{font-size:12px}
 @media(max-width:700px){.kt-yg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+table.auth td.c,table.auth th.c{text-align:center;white-space:nowrap}
+table.auth td.auth-yes{font-weight:600;color:var(--text)}table.auth td.auth-no{color:var(--muted)}
+table.auth tr.auth-area td{font-weight:700;background:var(--surface-2);padding-top:10px}
 </style>
 </head>
 <body>
@@ -841,7 +844,7 @@ en:{
   dImport:"Import a workbook", dImportSub:"Upload the projects follow-up workbook (one sheet per project charter) to refresh projects, work packages and activities — or a simple Projects / Risks / Milestones sheet. Projects are matched by code.",
   dDrop:"Drop a file here, or click to choose", dAnalysis:"Workbook analysis", dSheet:"Sheet", dRows:"Rows", dNew:"New", dUpd:"Updates", dIssues:"Issues", dImportBtn:"Import into portfolio", dDiscard:"Discard",
   dTotBudget:"Budget in file", dExport:"Export", dExportSub:"Download the filtered portfolio as an Excel workbook or a CSV file.", dXlsx:"Excel workbook (.xlsx)", dCsv:"Projects (.csv)", dCopy:"Copy projects as CSV", dCopied:"Copied to clipboard",
-  dTemplate:"Download import template", dManage:"Manage data", dManageSub:"Reset the portfolio or reload the example data.", dClear:"Clear all data",
+  dTemplate:"Download import template", authTitle:"Authority matrix",authSub:"Who can do what in Tamkeen. The system enforces these rules; they are also in the Excel export.",authAction:"Action",authRule:"Rule",dManage:"Manage data", dManageSub:"Reset the portfolio or reload the example data.", dClear:"Clear all data",
   dLib:"Loading spreadsheet reader…", dLibFail:"Couldn't load the spreadsheet library. Check your connection and try again.", dImported:"Imported {n} records", dImporting:"Importing {i} of {n}…",
   dNoDownload:"Downloads aren't available in this view — use Copy instead.", dNoSheet:"No usable rows found in this file.", dUnknownProj:"row {r}: project code “{c}” not found",
   dMissing:"row {r}: missing {f}", dBadDate:"row {r}: unreadable {f}", records:"records", dSkip:"{n} rows will be skipped.",
@@ -938,7 +941,7 @@ ar:{
   dImport:"استيراد ملف Excel", dImportSub:"ارفع ملف متابعة المشاريع (ورقة لكل ميثاق مشروع) لتحديث المشاريع وحزم العمل والأنشطة، أو ملفًا بسيطًا بأوراق Projects وRisks وMilestones. تتم المطابقة حسب رمز المشروع.",
   dDrop:"اسحب الملف وأفلته هنا أو اضغط للاختيار", dAnalysis:"تحليل الملف", dSheet:"الورقة", dRows:"الصفوف", dNew:"جديد", dUpd:"تحديث", dIssues:"ملاحظات", dImportBtn:"استيراد إلى المحفظة", dDiscard:"تجاهل",
   dTotBudget:"الميزانية في الملف", dExport:"التصدير", dExportSub:"نزّل المحفظة المصفاة كملف Excel أو CSV.", dXlsx:"ملف Excel ‏(.xlsx)", dCsv:"المشاريع (.csv)", dCopy:"نسخ المشاريع بصيغة CSV", dCopied:"تم النسخ",
-  dTemplate:"تنزيل قالب الاستيراد", dManage:"إدارة البيانات", dManageSub:"إعادة ضبط المحفظة أو إعادة تحميل البيانات النموذجية.", dClear:"حذف جميع البيانات",
+  dTemplate:"تنزيل قالب الاستيراد", authTitle:"مصفوفة الصلاحيات",authSub:"من يستطيع ماذا في تمكين. يفرض النظام هذه القواعد، وهي متاحة أيضاً في ملف Excel المُصدَّر.",authAction:"الإجراء",authRule:"القاعدة",dManage:"إدارة البيانات", dManageSub:"إعادة ضبط المحفظة أو إعادة تحميل البيانات النموذجية.", dClear:"حذف جميع البيانات",
   dLib:"جارٍ تحميل قارئ الجداول…", dLibFail:"تعذر تحميل مكتبة الجداول. تحقق من الاتصال وحاول مجددًا.", dImported:"تم استيراد {n} سجل", dImporting:"جارٍ الاستيراد {i} من {n}…",
   dNoDownload:"التنزيل غير متاح في هذا العرض — استخدم النسخ بدلًا منه.", dNoSheet:"لا توجد صفوف صالحة في هذا الملف.", dUnknownProj:"الصف {r}: رمز المشروع «{c}» غير موجود",
   dMissing:"الصف {r}: الحقل {f} مفقود", dBadDate:"الصف {r}: تعذرت قراءة {f}", records:"سجل", dSkip:"سيتم تجاهل {n} صف.",
@@ -1625,8 +1628,46 @@ function vData(){
       ${downloads?`<button class="btn" data-act="export-xlsx">⤓ ${esc(t("dXlsx"))}</button><button class="btn" data-act="export-csv">⤓ ${esc(t("dCsv"))}</button><button class="btn" data-act="template">⤓ ${esc(t("dTemplate"))}</button>`:""}
       <button class="btn" data-act="copy-csv">⧉ ${esc(t("dCopy"))}</button>${downloads?"":`<p class="ro" style="margin:0">${esc(t("dNoDownload"))}</p>`}</div></div>
     ${isAdmin()&&window.TAMKEEN_SYSTEM?`<div class="card"><h2>${esc(t("dSys"))}</h2><div class="sub">${esc(t("dSysSub"))}</div><div class="stack"><a class="btn" href="/system/import.html">⇅ ${esc(t("dTransfer"))}</a><a class="btn" href="/system/history.html">◷ ${esc(t("dHistory"))}</a></div></div>`:""}
-    ${isAdmin()?`<div class="card"><h2>${esc(t("dManage"))}</h2><div class="sub">${esc(t("dManageSub"))}</div><div class="stack">${S.projects.length?"":`<button class="btn" data-act="load-sample">${esc(t("loadSample"))}</button>`}${S.projects.length?`<button class="btn danger" data-act="clear-all">${esc(t("dClear"))}</button>`:""}</div></div>`:""}</div></div>`;
+    ${isAdmin()?`<div class="card"><h2>${esc(t("dManage"))}</h2><div class="sub">${esc(t("dManageSub"))}</div><div class="stack">${S.projects.length?"":`<button class="btn" data-act="load-sample">${esc(t("loadSample"))}</button>`}${S.projects.length?`<button class="btn danger" data-act="clear-all">${esc(t("dClear"))}</button>`:""}</div></div>`:""}</div></div>${authCard()}`;
 }
+
+
+/* ================= authority matrix ================= */
+const AUTH=[
+["proj","Add a project or edit its details","إضافة مشروع أو تعديل بياناته","y","n","p","n","n","",""],
+["proj","Change a project's budget","تعديل موازنة المشروع","y","n","n","n","n","Re-estimated budget; PMO only, also enforced by the server","الموازنة المعاد تقديرها؛ مكتب إدارة المشاريع فقط، ويفرضها الخادم"],
+["proj","Record actual spend","تسجيل الصرف الفعلي","y","n","p","n","n","",""],
+["plan","Update activity progress","تحديث تقدم الأنشطة","y","n","p","n","n","",""],
+["plan","Mark an activity 100% complete","اعتبار النشاط مكتملاً 100%","y","n","p","n","n","Proof of completion must be attached first","يجب إرفاق دليل الإنجاز أولاً"],
+["plan","Lock or re-baseline a plan","اعتماد خط الأساس أو إعادة اعتماده","y","n","n","n","n","",""],
+["plan","Change planned dates or activities after the baseline","تغيير التواريخ المخططة أو الأنشطة بعد خط الأساس","n","n","n","n","n","Only through an approved change request","فقط عبر طلب تغيير معتمد"],
+["plan","Change work-package phases","تغيير مراحل حزم العمل","y","n","n","n","n","",""],
+["rep","Submit a progress update","تقديم تحديث التقدم","y","n","p","n","n","Late after the cut-off before the cycle ends","يُعدّ متأخراً بعد الموعد النهائي للدورة"],
+["rep","Approve or return a progress update","اعتماد تحديث التقدم أو إعادته","2","1","n","n","n","Never your own; overdue items escalate to the head of the PMO","لا يعتمد أحد ما قدّمه بنفسه؛ المتأخر يُصعَّد إلى رئيس المكتب"],
+["rep","Publish a reporting cycle (freezes its figures)","نشر دورة التقارير (تجميد أرقامها)","y","n","n","n","n","A published cycle can't be changed","لا يمكن تعديل الدورة بعد نشرها"],
+["cr","Raise a change request","رفع طلب تغيير","y","n","p","n","n","",""],
+["cr","Decide on a change request","البت في طلب التغيير","2","1","n","n","n","Sector lead, then PMO, then the NPC decision recorded by the PMO; never your own","القائد ثم المكتب ثم قرار مجلس التخطيط الذي يسجله المكتب؛ لا يبت أحد في طلبه"],
+["cr","Request project closure","طلب إغلاق المشروع","y","n","p","n","n","",""],
+["cr","Decide on a closure","البت في طلب الإغلاق","2","1","n","n","n","Never your own request","لا يبت أحد في طلبه"],
+["risk","Add or update risks","إضافة المخاطر أو تحديثها","y","n","p","n","n","Critical risks (score 15+) need an owner, mitigation and due date","المخاطر الحرجة (15 فأكثر) تتطلب مسؤولاً وإجراء معالجة وموعداً"],
+["risk","Write a recovery plan","كتابة خطة التعافي","y","n","p","n","n","Required when a project is red for two published cycles","مطلوبة عند تعثر المشروع دورتين منشورتين متتاليتين"],
+["risk","Accept or return a recovery plan","قبول خطة التعافي أو إعادتها","y","n","n","n","n","Never one you wrote","لا يبت أحد في خطة كتبها"],
+["kpi","Update a KPI's current and yearly values","تحديث القيمة الحالية والقيم السنوية للمؤشر","y","n","n","k","n","",""],
+["kpi","Set a KPI's baseline, target, unit and owner","تحديد خط الأساس والمستهدف والوحدة والمالك","y","n","n","n","n","A changed baseline or target waits for sign-off","أي تغيير في خط الأساس أو المستهدف ينتظر الاعتماد"],
+["kpi","Sign off a KPI's baseline and target","اعتماد خط الأساس والمستهدف للمؤشر","h","n","n","n","n","Head of the PMO; never the person who entered them","رئيس المكتب؛ ولا يعتمدها من أدخلها"],
+["adm","Users, roles and governance settings","المستخدمون والأدوار وإعدادات الحوكمة","y","n","n","n","n","PMO with edit rights, or a system owner","المكتب بصلاحية التعديل أو مالك النظام"],
+["adm","Delegate approvals during leave","تفويض الاعتمادات أثناء الإجازة","y","s","n","n","n","A sector lead can delegate only their own approvals","يفوّض القائد اعتماداته فقط"],
+["adm","Import, export and manage data","استيراد البيانات وتصديرها وإدارتها","y","n","n","n","n","",""],
+["adm","View dashboards and reports","عرض اللوحات والتقارير","y","s","p","y","y","Executives and viewers can't change any data","التنفيذيون والمشاهدون لا يعدّلون أي بيانات"]];
+const AUTH_AREA={proj:["Projects and budget","المشاريع والموازنة"],plan:["Work plans","خطط العمل"],rep:["Reporting cycle","دورة التقارير"],cr:["Changes and closure","التغيير والإغلاق"],risk:["Risks and recovery","المخاطر والتعافي"],kpi:["KPIs","المؤشرات"],adm:["Administration","الإدارة"]};
+const AUTH_COLS=[["PMO","مكتب إدارة المشاريع"],["Sector lead","قائد القطاع"],["Project manager","مدير المشروع"],["KPI owner","مالك المؤشر"],["Executive / viewer","التنفيذي / المشاهد"]];
+const AUTH_CELL={y:["Yes","نعم"],n:["—","—"],s:["Own sector","قطاعه"],p:["Own projects","مشاريعه"],k:["Own KPIs","مؤشراته"],"1":["First approval","الاعتماد الأول"],"2":["Final approval","الاعتماد النهائي"],h:["Head of PMO","رئيس المكتب"]};
+const authL=a=>a[S.lang==="ar"?1:0];
+function authRows(lang){const L=lang==="ar"?1:0;return AUTH.map(r=>({[L?"المجال":"Area"]:AUTH_AREA[r[0]][L],[L?"الإجراء":"Action"]:L?r[2]:r[1],...Object.fromEntries(AUTH_COLS.map((c,i)=>[c[L],AUTH_CELL[r[3+i]][L]])),[L?"القاعدة":"Rule"]:L?r[9]:r[8]}))}
+function authCard(){let last="";
+  return `<div class="card mt"><div class="card-head"><div><h2>${sIco("shield","s-ico sm")} ${esc(t("authTitle"))}</h2><div class="sub">${esc(t("authSub"))}</div></div></div>
+  <div class="table-wrap"><table class="auth"><thead><tr><th>${esc(t("authAction"))}</th>${AUTH_COLS.map(c=>`<th class="c">${esc(authL(c))}</th>`).join("")}<th>${esc(t("authRule"))}</th></tr></thead><tbody>${AUTH.map(r=>{const a=r[0]!==last?`<tr class="auth-area"><td colspan="${AUTH_COLS.length+2}">${esc(authL(AUTH_AREA[r[0]]))}</td></tr>`:"";last=r[0];
+    return a+`<tr><td>${esc(S.lang==="ar"?r[2]:r[1])}</td>${r.slice(3,8).map(v=>`<td class="c auth-${v==="n"?"no":"yes"}">${esc(authL(AUTH_CELL[v]))}</td>`).join("")}<td class="psub">${esc(S.lang==="ar"?r[9]:r[8])}</td></tr>`}).join("")}</tbody></table></div></div>`}
 
 /* ================= drawer ================= */
 function openDrawer(id,tab){S.drawer=id;S.drawerPage=S.view==="updates";S.openWp=null;S.dTab=tab||"overview";renderDrawer(true);$("#drawer").classList.add("open");$("#overlay").classList.add("open");$("#drawer").setAttribute("aria-hidden","false")}
@@ -1978,6 +2019,7 @@ async function exportXlsx(template){
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{"Project Code":"PRJ-201",Title:"Kick-off","Title (Arabic)":"","Due Date":"2027-01-15",Status:"Not started"}]),"Milestones");
   }else{const{P,R,Ms,A}=exportRows();
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(P.length?P:[{}]),"Projects");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(R.length?R:[{}]),"Risks");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Ms.length?Ms:[{}]),"Milestones");if(A.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(A),"Activities")}
+  if(!template)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(authRows(S.lang)),S.lang==="ar"?"مصفوفة الصلاحيات":"Authority matrix");
   const out=XLSX.write(wb,{type:"array",bookType:"xlsx"});
   await saveFile(template?"pmo-import-template.xlsx":`pmo-portfolio-${isoToday()}.xlsx`,out);
 }
