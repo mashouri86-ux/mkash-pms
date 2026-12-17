@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copilot preview · Tamkeen</title>
+<link rel="icon" type="image/png" href="../data/brand/favicon.png">
+<style>
+  body{margin:0;background:#f6f3ec;font-family:Inter,"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;color:#1d1d1b}
+  header{background:#7A102E;padding:12px 24px;display:flex;align-items:center;gap:16px}
+  header img{height:34px}
+  header .sp{flex:1}
+  header button{background:transparent;color:#fff;border:1px solid #ffffff80;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+  main{max-width:1120px;margin:24px auto;padding:0 20px}
+  .card{background:#fff;border:1px solid #e4e0d6;border-radius:12px;padding:18px 20px;margin-bottom:14px}
+  h1{font-size:20px;margin:0 0 6px;color:#7A102E}
+  h2{font-size:16px;margin:0 0 10px}
+  h3{font-size:14px;margin:18px 0 6px;color:#5d5c57;font-weight:600}
+  p{color:#5d5c57;font-size:14px;line-height:1.6;margin:4px 0 0}
+  .who{display:inline-flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;background:#f6efdc;color:#5c4510;border-radius:999px;padding:4px 12px}
+  .asks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .ask{text-align:start;background:#fbfaf7;border:1px solid #e4e0d6;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;cursor:pointer;line-height:1.45;color:#1d1d1b}
+  .ask:hover,.ask:focus-visible{border-color:#7A102E;outline:none;background:#fff}
+  .ask.on{border-color:#7A102E;box-shadow:0 0 0 1px #7A102E}
+  .ask small{display:block;color:#8a877e;font-size:12px;margin-top:3px}
+  .own{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:6px}
+  label{font-size:12.5px;color:#5d5c57;display:flex;flex-direction:column;gap:4px}
+  select,input{font:inherit;font-size:14px;padding:7px 9px;border:1px solid #d9d4c7;border-radius:8px;background:#fff;min-width:170px}
+  button.main{background:#7A102E;color:#fff;border:0;border-radius:8px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+  a.btn{background:#fff;color:#7A102E;border:1px solid #7A102E;border-radius:8px;padding:7px 14px;text-decoration:none;font-size:14px;display:inline-block}
+  .q{font-size:15px;font-weight:600;margin:0 0 2px}
+  .tool{font-size:12.5px;color:#8a877e;margin-bottom:12px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 4px}
+  .tile{border:1px solid #eee9de;border-radius:10px;padding:10px 12px}
+  .tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .tile span{font-size:12.5px;color:#5d5c57}
+  .st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+  .st i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .chips .st{background:#fbfaf7;border:1px solid #eee9de;border-radius:999px;padding:3px 10px}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{text-align:start;padding:6px 8px;border-bottom:1px solid #f0ece3;vertical-align:top}
+  th{color:#5d5c57;font-weight:600;font-size:12px;white-space:nowrap}
+  td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .neg{color:#8A1538}.pos{color:#0b5e4f}
+  .note{background:#fbfaf7;border-radius:8px;padding:10px 12px;font-size:13px;color:#5d5c57;margin-top:10px}
+  .err{background:#fbe9ec;color:#8A1538;border-radius:8px;padding:12px 14px;font-size:14px}
+  .off{background:#f6efdc;color:#5c4510;border-radius:8px;padding:12px 14px;font-size:14px}
+  details{margin-top:14px}
+  summary{cursor:pointer;color:#5d5c57;font-size:13px}
+  pre{background:#1f1d1a;color:#f2efe8;border-radius:10px;padding:12px;overflow:auto;max-height:420px;font-size:12px;direction:ltr;text-align:left}
+  .muted{color:#8a877e}
+  .empty{color:#5d5c57;padding:8px 0}
+  a{color:#0D4261}
+</style>
+</head>
+<body>
+<header><img src="../data/brand/tamkeen-logo-white.png" alt="Tamkeen · تمكين"><span class="sp"></span><button id="lang">عربي</button></header>
+<main>
+  <div class="card">
+    <h1 data-t="title"></h1>
+    <p data-t="intro"></p>
+    <div class="who" id="who" hidden></div>
+  </div>
+  <div class="card">
+    <h2 data-t="tryTitle"></h2>
+    <div class="asks" id="asks"></div>
+    <h3 data-t="ownTitle"></h3>
+    <div class="own" id="own"></div>
+  </div>
+  <div class="card" id="out" hidden></div>
+  <div><a class="btn" href="/#data" data-t="back"></a></div>
+</main>
+<script>
+"use strict";
+const T = {
+  en: {
+    title: "Copilot preview",
+    intro: "What Microsoft 365 Copilot will get from Tamkeen when someone asks it a question. Copilot writes its answer in Teams, Outlook or Word from exactly these figures, and only ever sees what the person asking sees in Tamkeen. The connection to Copilot itself is set up when Tamkeen moves to the ministry's servers.",
+    tryTitle: "Try a question", ownTitle: "Or choose the details yourself", ask: "Show", back: "Back to Tamkeen",
+    youAre: "Showing what your Copilot would get · role: {r} · sees {s}", tool: "Tamkeen tool used: {t}",
+    raw: "What Copilot receives (raw data)", copilotTold: "Copilot would be told:", off: "The Copilot connection is turned off on this server (Copilot:Enabled). Ask IT to turn it on to use this preview.",
+    failed: "Couldn't load: ", loading: "Loading…", notReg: "This email isn't registered in Tamkeen.",
+    projects: "Projects", progress: "Progress", planned: "Planned", variance: "Variance", budget: "Budget", pts: "pts",
+    byOutcome: "By sector outcome", bySector: "By sector", furthest: "Furthest behind plan", code: "Code", project: "Project", status: "Status",
+    lead: "National lead", manager: "Project manager", end: "End", open: "Open", found: "{n} found, showing {m}",
+    wp: "Work packages", activities: "Activities", done: "Done", overdue: "Overdue activities", dueSoon: "Due in the next 30 days",
+    activity: "Activity", plannedEnd: "Planned end", daysLate: "Days late", risks: "Open risks", risk: "Risk", score: "Score", owner: "Owner", due: "Due",
+    milestones: "Milestones", milestone: "Milestone", waiting: "Waiting for approval", type: "Type", since: "Since", age: "Working days", by: "By",
+    step: "Step", lastUpdate: "Last update", none: "None", kpi: "KPI", linked: "Linked projects", delivery: "Delivery", baseline: "Baseline",
+    target: "Target", current: "Current", latest: "Latest", overdueTotal: "{n} overdue activities", byProject: "By project",
+    desc: "Description", dates: "Dates", spend: "Actual spend", sector: "Sector", outcome: "Sector outcome",
+    roles: { pmo: "PMO", executive: "Executive", lead: "Sector lead", pm: "Project manager", none: "No role" },
+    sees: { "the whole portfolio": "the whole portfolio", "the projects in their sector": "the projects in their sector", "their own projects": "their own projects" },
+  },
+  ar: {
+    title: "معاينة Copilot",
+    intro: "ما يحصل عليه Microsoft 365 Copilot من تمكين عندما يسأله أحد. يكتب Copilot إجابته في Teams أو Outlook أو Word من هذه الأرقام نفسها، ولا يرى إلا ما يراه السائل في تمكين. يُفعَّل الربط مع Copilot نفسه عند نقل تمكين إلى خوادم الوزارة.",
+    tryTitle: "جرّب سؤالًا", ownTitle: "أو اختر التفاصيل بنفسك", ask: "عرض", back: "العودة إلى تمكين",
+    youAre: "يعرض ما سيحصل عليه Copilot الخاص بك · الدور: {r} · يرى {s}", tool: "أداة تمكين المستخدمة: {t}",
+    raw: "ما يستلمه Copilot (البيانات كما هي)", copilotTold: "سيُبلَّغ Copilot بما يلي:", off: "الربط مع Copilot متوقف على هذا الخادم (Copilot:Enabled). اطلب من تقنية المعلومات تفعيله لاستخدام هذه المعاينة.",
+    failed: "تعذر التحميل: ", loading: "جارٍ التحميل…", notReg: "هذا البريد غير مسجل في تمكين.",
+    projects: "المشاريع", progress: "الإنجاز", planned: "المخطط", variance: "الانحراف", budget: "الموازنة", pts: "نقطة",
+    byOutcome: "حسب النتيجة القطاعية", bySector: "حسب القطاع", furthest: "الأبعد عن الخطة", code: "الرمز", project: "المشروع", status: "الحالة",
+    lead: "القائد الوطني", manager: "مدير المشروع", end: "الانتهاء", open: "فتح", found: "{n} نتيجة، يُعرض {m}",
+    wp: "حزم العمل", activities: "الأنشطة", done: "منجزة", overdue: "الأنشطة المتأخرة", dueSoon: "مستحقة خلال 30 يومًا",
+    activity: "النشاط", plannedEnd: "الانتهاء المخطط", daysLate: "أيام التأخير", risks: "المخاطر المفتوحة", risk: "الخطر", score: "الدرجة", owner: "المسؤول", due: "الاستحقاق",
+    milestones: "المعالم", milestone: "المعلم", waiting: "بانتظار الاعتماد", type: "النوع", since: "منذ", age: "أيام عمل", by: "بواسطة",
+    step: "المرحلة", lastUpdate: "آخر تحديث", none: "لا يوجد", kpi: "المؤشر", linked: "المشاريع المرتبطة", delivery: "التحقيق", baseline: "خط الأساس",
+    target: "المستهدف", current: "الحالية", latest: "الأحدث", overdueTotal: "{n} نشاطًا متأخرًا", byProject: "حسب المشروع",
+    desc: "الوصف", dates: "التواريخ", spend: "الصرف الفعلي", sector: "القطاع", outcome: "النتيجة القطاعية",
+    roles: { pmo: "مكتب إدارة المشاريع", executive: "تنفيذي", lead: "قائد قطاعي", pm: "مدير مشروع", none: "بلا دور" },
+    sees: { "the whole portfolio": "المحفظة كاملة", "the projects in their sector": "مشاريع قطاعه", "their own projects": "مشاريعه فقط" },
+  },
+};
+// Example questions, as people would ask Copilot, and the Tamkeen tool Copilot would call.
+const ASKS = [
+  { ar: "ما وضع مشاريع المحفظة مقابل الخطة؟", en: "How is the portfolio doing against plan?", tool: "tamkeen_portfolio_summary", args: {} },
+  { ar: "ما المشاريع المتأخرة في قطاع الأسرة؟", en: "Which projects are behind in the Family Sector?", tool: "tamkeen_search_projects", args: { status: "behind", sector: "الأسرة" } },
+  { ar: "ما المشاريع التي لم تبدأ بعد؟", en: "Which projects haven't started yet?", tool: "tamkeen_search_projects", args: { status: "notStarted" } },
+  { ar: "أعطني ملخصًا عن مشروع 2.2.1", en: "Give me a brief on project 2.2.1", tool: "tamkeen_get_project", args: { project: "2.2.1" } },
+  { ar: "ما الذي ينتظر الاعتماد في تمكين؟", en: "What is waiting for approval in Tamkeen?", tool: "tamkeen_pending_approvals", args: {} },
+  { ar: "ما الأنشطة المتأخرة في النتيجة القطاعية 3؟", en: "Which activities are overdue in sector outcome 3?", tool: "tamkeen_overdue_activities", args: { outcome: "3", limit: 20 } },
+  { ar: "ما المؤشرات الاستراتيجية الأكثر تأخرًا؟", en: "Which strategic KPIs are furthest behind?", tool: "tamkeen_kpis", args: {} },
+  { ar: "ما وضع مشاريع القائد الوطني مها العطية؟", en: "How are مها العطية's projects doing?", tool: "tamkeen_portfolio_summary", args: { lead: "مها العطية" } },
+];
+// The tool form: which inputs each tool takes (labels in both languages).
+const FIELDS = {
+  project: ["Project (code or name)", "المشروع (الرمز أو الاسم)"], query: ["Words to search", "كلمات البحث"], status: ["Status", "الحالة"],
+  sector: ["Sector", "القطاع"], outcome: ["Sector outcome (1–6)", "النتيجة القطاعية (1–6)"], lead: ["National lead", "القائد الوطني"],
+  manager: ["Project manager", "مدير المشروع"], category: ["KPIs", "المؤشرات"], limit: ["How many", "العدد"], sort: ["Sort by", "الترتيب"],
+};
+const TOOL_NAMES = {
+  tamkeen_portfolio_summary: ["Portfolio summary", "ملخص المحفظة"], tamkeen_search_projects: ["Find projects", "البحث عن المشاريع"],
+  tamkeen_get_project: ["Project details", "تفاصيل مشروع"], tamkeen_pending_approvals: ["Waiting for approval", "بانتظار الاعتماد"],
+  tamkeen_overdue_activities: ["Overdue activities", "الأنشطة المتأخرة"], tamkeen_kpis: ["Strategic KPIs", "المؤشرات"],
+};
+const ST_COLOR = { onTrack: "#129B82", atRisk: "#E0B54F", delayed: "#8A1538", notStarted: "#A9C1D9", onHold: "#9a9a9a", completed: "#4194B3", closed: "#0D4261", cancelled: "#9a9a9a", noLinks: "#cfcac0" };
+
+let lang = "en", tools = [], current = null, rpcId = 0;
+try { lang = JSON.parse(localStorage.getItem("pmo.lang") || '"en"') === "ar" ? "ar" : "en"; } catch (e) { /* storage unavailable */ }
+const t = (k, v) => { let s = T[lang][k] || T.en[k] || k; if (v) for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; };
+const L = (pair) => pair[lang === "ar" ? 1 : 0];
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const nf = (v, d) => v == null || v === "" ? "—" : new Intl.NumberFormat(lang === "ar" ? "ar-QA-u-nu-latn" : "en-GB", { maximumFractionDigits: d == null ? 1 : d }).format(v);
+const pct = (v) => v == null ? "—" : nf(v) + "%";
+const vari = (v) => v == null ? "—" : `<span class="${v < -5 ? "neg" : v >= 0 ? "pos" : ""}" dir="ltr">${v > 0 ? "+" : v < 0 ? "−" : ""}${nf(Math.abs(v))}</span>`;
+const money = (v) => v == null ? "—" : new Intl.NumberFormat(lang === "ar" ? "ar-QA-u-nu-latn" : "en-GB", { notation: "compact", maximumFractionDigits: 1 }).format(v) + (lang === "ar" ? " ر.ق" : " QAR");
+const st = (s) => s ? `<span class="st"><i style="background:${ST_COLOR[s.code] || "#ccc"}"></i>${esc(lang === "ar" ? s.ar : s.en)}</span>` : "—";
+const pname = (p) => (lang === "ar" ? p.nameAr || p.name : p.name || p.nameAr) || p.projectName || "";
+const linkCell = (u) => u ? `<a href="${esc(u.replace(/^https?:\/\/[^/]+/, ""))}" target="_blank" rel="noopener">${esc(t("open"))}</a>` : "";
+
+function table(cols, rows) {
+  if (!rows || !rows.length) return `<div class="empty">${esc(t("none"))}</div>`;
+  return `<div class="table-wrap"><table><tr>${cols.map((c) => `<th>${esc(c[0])}</th>`).join("")}</tr>${rows.map((r) => `<tr>${cols.map((c) => `<td class="${c[2] || ""}">${c[1](r)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+}
+const projCols = () => [[t("code"), (p) => esc(p.code), "n"], [t("project"), (p) => esc(pname(p))], [t("status"), (p) => st(p.status)],
+  [t("progress"), (p) => pct(p.progress), "n"], [t("planned"), (p) => pct(p.planned), "n"], [t("variance"), (p) => vari(p.variance), "n"],
+  [t("lead"), (p) => esc(p.nationalLead)], [t("manager"), (p) => esc(p.projectManager)], ["", (p) => linkCell(p.link)]];
+const groupCols = (key, lab) => [[lab, (g) => esc(g[key])], [t("projects"), (g) => nf(g.projects, 0), "n"], [t("progress"), (g) => pct(g.progress), "n"],
+  [t("planned"), (g) => pct(g.planned), "n"], [t("variance"), (g) => vari(g.variance), "n"],
+  [t("status"), (g) => Object.entries(g.statusCounts || {}).map(([k, v]) => `${st({ code: k, ar: v.ar, en: v.en })} ${nf(v.count, 0)}`).join(" &nbsp; ")]];
+
+const RENDER = {
+  tamkeen_portfolio_summary: (d) => {
+    const g = d.total;
+    return `<div class="tiles"><div class="tile"><b>${nf(g.projects, 0)}</b><span>${esc(t("projects"))}</span></div><div class="tile"><b>${pct(g.progress)}</b><span>${esc(t("progress"))}</span></div>
+      <div class="tile"><b>${pct(g.planned)}</b><span>${esc(t("planned"))}</span></div><div class="tile"><b>${vari(g.variance)}</b><span>${esc(t("variance"))} (${esc(t("pts"))})</span></div>
+      <div class="tile"><b>${money(g.budget)}</b><span>${esc(t("budget"))}</span></div></div>
+      <div class="chips">${Object.entries(g.statusCounts || {}).map(([k, v]) => `${st({ code: k, ar: v.ar, en: v.en })}`.replace("</span>", ` · ${nf(v.count, 0)}</span>`)).join("")}</div>
+      <h3>${esc(t("byOutcome"))}</h3>${table(groupCols("outcome", t("outcome")), d.byOutcome)}
+      <h3>${esc(t("bySector"))}</h3>${table(groupCols("sector", t("sector")), d.bySector)}
+      <h3>${esc(t("furthest"))}</h3>${table(projCols(), d.furthestBehind)}`;
+  },
+  tamkeen_search_projects: (d) => `<p style="margin:0 0 8px">${esc(t("found", { n: nf(d.found, 0), m: nf(d.shown, 0) }))}</p>${table(projCols(), d.projects)}`,
+  tamkeen_get_project: (d) => {
+    const p = d.project;
+    return `<div class="q">${esc(p.code)} · ${esc(pname(p))} &nbsp; ${st(p.status)} &nbsp; ${linkCell(p.link)}</div>
+      <div class="tiles"><div class="tile"><b>${pct(p.progress)}</b><span>${esc(t("progress"))}</span></div><div class="tile"><b>${pct(p.planned)}</b><span>${esc(t("planned"))}</span></div>
+      <div class="tile"><b>${vari(p.variance)}</b><span>${esc(t("variance"))} (${esc(t("pts"))})</span></div><div class="tile"><b>${money(p.budget)}</b><span>${esc(t("budget"))}</span></div>
+      <div class="tile"><b style="font-size:15px">${esc(p.start || "—")} → ${esc(p.end || "—")}</b><span>${esc(t("dates"))}</span></div></div>
+      <p>${esc(t("lead"))}: ${esc(p.nationalLead || "—")} · ${esc(t("manager"))}: ${esc(p.projectManager || "—")} · ${esc(p.sector || "")}</p>
+      ${p.description ? `<p class="muted" style="white-space:pre-line">${esc(p.description)}</p>` : ""}
+      <h3>${esc(t("wp"))}</h3>${table([[t("wp"), (w) => esc(w.name)], [t("activities"), (w) => nf(w.activities, 0), "n"], [t("done"), (w) => nf(w.done, 0), "n"], [t("progress"), (w) => pct(w.progress), "n"], [t("planned"), (w) => pct(w.planned), "n"]], d.workPackages)}
+      ${d.overdueActivities ? `<h3>${esc(t("overdue"))}</h3>${table([[t("activity"), (a) => esc(a.activity)], [t("plannedEnd"), (a) => esc(a.plannedEnd), "n"], [t("daysLate"), (a) => nf(a.daysLate, 0), "n"], [t("progress"), (a) => pct(a.progress), "n"]], d.overdueActivities)}` : ""}
+      <h3>${esc(t("dueSoon"))}</h3>${table([[t("activity"), (a) => esc(a.activity)], [t("plannedEnd"), (a) => esc(a.plannedEnd), "n"], [t("progress"), (a) => pct(a.progress), "n"]], d.dueInNext30Days)}
+      <h3>${esc(t("risks"))}</h3>${table([[t("risk"), (r) => esc(r.risk)], [t("score"), (r) => nf(r.score, 0), "n"], [t("owner"), (r) => esc(r.owner)], [t("due"), (r) => esc(r.due), "n"]], d.openRisks)}
+      <h3>${esc(t("milestones"))}</h3>${table([[t("milestone"), (m) => esc(m.milestone)], [t("due"), (m) => esc(m.due), "n"], [t("status"), (m) => esc(m.status)]], d.milestones)}
+      <h3>${esc(t("waiting"))}</h3>${table(waitCols(), d.waitingForApproval)}
+      ${d.lastUpdate ? `<p class="muted">${esc(t("lastUpdate"))}: ${esc(String(d.lastUpdate.at).slice(0, 10))} · ${esc(d.lastUpdate.by)}</p>` : ""}`;
+  },
+  tamkeen_pending_approvals: (d) => `${table(waitCols(true), d.items)}<div class="note">${esc(d.note)}</div>`,
+  tamkeen_overdue_activities: (d) => `<p class="q">${esc(t("overdueTotal", { n: nf(d.count, 0) }))}</p>
+    <h3>${esc(t("byProject"))}</h3>${table([[t("code"), (x) => esc(x.project), "n"], [t("project"), (x) => esc(x.projectName)], [t("overdue"), (x) => nf(x.overdue, 0), "n"], ["", (x) => linkCell(x.link)]], d.byProject)}
+    <h3>${esc(t("activities"))}</h3>${table([[t("code"), (a) => esc(a.project), "n"], [t("activity"), (a) => esc(a.activity)], [t("plannedEnd"), (a) => esc(a.plannedEnd), "n"], [t("daysLate"), (a) => nf(a.daysLate, 0), "n"], [t("manager"), (a) => esc(a.projectManager)]], d.activities)}`,
+  tamkeen_kpis: (d) => `${table([[t("code"), (k) => esc(k.code), "n"], [t("kpi"), (k) => esc(k.name)], [t("delivery"), (k) => st(k.deliveryStatus)],
+    [t("progress"), (k) => pct(k.deliveryProgress), "n"], [t("planned"), (k) => pct(k.deliveryPlanned), "n"], [t("linked"), (k) => nf(k.linkedProjects, 0), "n"],
+    [t("baseline"), (k) => k.baseline == null ? "—" : nf(k.baseline, 2) + (k.baselineYear ? ` <span class="muted">(${esc(k.baselineYear)})</span>` : ""), "n"],
+    [t("target"), (k) => k.target == null ? "—" : nf(k.target, 2) + (k.targetYear ? ` <span class="muted">(${esc(k.targetYear)})</span>` : ""), "n"],
+    [t("latest"), (k) => k.latestValue == null ? "—" : nf(k.latestValue, 2) + ` <span class="muted">(${esc(k.latestYear)})</span>`, "n"]], d.kpis)}<div class="note">${esc(d.deliveryNote)}</div>`,
+};
+function waitCols(withProject) {
+  return [[t("type"), (x) => esc(x.type) + (x.code ? ` <span class="muted">${esc(x.code)}</span>` : "")], ...(withProject ? [[t("project"), (x) => `${esc(x.project)} · ${esc(x.projectName)}`]] : []),
+    [t("since"), (x) => esc(x.since), "n"], [t("age"), (x) => nf(x.ageWorkingDays, 0), "n"], [t("step"), (x) => esc(x.step || "")], [t("by"), (x) => esc(x.submittedBy)], ["", (x) => linkCell(x.link)]];
+}
+
+async function rpc(method, params) {
+  const res = await fetch("/mcp", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params: params || {} }) });
+  if (res.status === 401) { location.href = "/signin?returnUrl=" + encodeURIComponent("/system/copilot.html"); throw new Error("sign-in"); }
+  if (res.status === 404 || res.status === 405) { const e = new Error("off"); e.off = true; throw e; }
+  const j = await res.json().catch(() => ({}));
+  if (res.status === 403) throw new Error(j.message || t("notReg"));
+  if (!res.ok || j.error) throw new Error((j.error && (j.error.message || j.error)) || res.statusText);
+  return j.result;
+}
+
+async function run(tool, args, question) {
+  current = { tool, args, question };
+  const out = document.getElementById("out");
+  out.hidden = false;
+  out.innerHTML = `<div class="muted">${esc(t("loading"))}</div>`;
+  document.querySelectorAll(".ask").forEach((b) => b.classList.toggle("on", b.dataset.i != null && ASKS[b.dataset.i].tool === tool && JSON.stringify(ASKS[b.dataset.i].args) === JSON.stringify(args)));
+  try {
+    const r = await rpc("tools/call", { name: tool, arguments: args });
+    const head = `${question ? `<div class="q">${esc(question)}</div>` : ""}<div class="tool">${esc(t("tool", { t: L(TOOL_NAMES[tool] || [tool, tool]) }))} · <span dir="ltr">${esc(tool)}(${esc(JSON.stringify(args))})</span></div>`;
+    if (r.isError) { out.innerHTML = head + `<div class="err"><b>${esc(t("copilotTold"))}</b> ${esc(r.content[0].text)}</div>`; return; }
+    const d = r.structuredContent;
+    if (d && d.viewer) {
+      const w = document.getElementById("who");
+      w.hidden = false;
+      w.textContent = t("youAre", { r: T[lang].roles[d.viewer.role] || d.viewer.role, s: T[lang].sees[d.viewer.sees] || d.viewer.sees });
+    }
+    let body;
+    try { body = (RENDER[tool] || (() => ""))(d); } catch (e) { body = ""; }
+    out.innerHTML = head + body + `<details><summary>${esc(t("raw"))}</summary><pre>${esc(JSON.stringify(d, null, 2))}</pre></details>`;
+  } catch (e) {
+    out.innerHTML = e.off ? `<div class="off">${esc(t("off"))}</div>` : `<div class="err">${esc(t("failed") + e.message)}</div>`;
+  }
+}
+
+function renderAsks() {
+  document.getElementById("asks").innerHTML = ASKS.map((a, i) => `<button class="ask" data-i="${i}">${esc(a[lang])}<small>${esc(L(TOOL_NAMES[a.tool]))}</small></button>`).join("");
+  document.querySelectorAll(".ask").forEach((b) => (b.onclick = () => { const a = ASKS[b.dataset.i]; run(a.tool, a.args, a[lang]); }));
+}
+
+function renderOwn() {
+  const own = document.getElementById("own");
+  const sel = own.querySelector("#tool")?.value || "tamkeen_search_projects";
+  const def = tools.find((x) => x.name === sel);
+  const props = def ? Object.keys(def.inputSchema.properties || {}) : [];
+  const input = (k) => {
+    if (k === "status") return `<select data-k="status"><option value=""></option>${["behind", "notStarted", "onTrack", "atRisk", "delayed", "onHold", "completed", "closed"].map((s) => `<option value="${s}">${esc(s === "behind" ? (lang === "ar" ? "متأخر أو معرض للخطر" : "Behind (at risk or delayed)") : (T[lang] && STL[s] ? STL[s][lang === "ar" ? 1 : 0] : s))}</option>`).join("")}</select>`;
+    if (k === "category") return `<select data-k="category"><option value="strategic">${lang === "ar" ? "الاستراتيجية (NDS3)" : "Strategic (NDS3)"}</option><option value="ministry">${lang === "ar" ? "مؤشرات الوزارة" : "Ministry"}</option></select>`;
+    if (k === "sort") return `<select data-k="sort"><option value="variance">${esc(t("variance"))}</option><option value="progress">${esc(t("progress"))}</option><option value="code">${esc(t("code"))}</option><option value="end">${esc(t("end"))}</option></select>`;
+    return `<input data-k="${k}" ${k === "limit" ? 'type="number" min="1" max="100" style="min-width:90px"' : 'type="search"'} autocomplete="off">`;
+  };
+  own.innerHTML = `<label>${lang === "ar" ? "ما يُسأل عنه" : "What to ask"}<select id="tool">${tools.map((x) => `<option value="${x.name}" ${x.name === sel ? "selected" : ""}>${esc(L(TOOL_NAMES[x.name] || [x.title, x.title]))}</option>`).join("")}</select></label>`
+    + props.map((k) => `<label>${esc(L(FIELDS[k] || [k, k]))}${input(k)}</label>`).join("") + `<button class="main" id="go">${esc(t("ask"))}</button>`;
+  own.querySelector("#tool").onchange = renderOwn;
+  own.querySelector("#go").onclick = () => {
+    const args = {};
+    own.querySelectorAll("[data-k]").forEach((el) => { const v = el.value.trim(); if (v) args[el.dataset.k] = el.type === "number" ? Number(v) : v; });
+    run(sel, args, "");
+  };
+}
+const STL = { notStarted: ["Not started yet", "لم يبدأ بعد"], onTrack: ["On track", "في المسار"], atRisk: ["At risk", "معرض للخطر"], delayed: ["Delayed", "متأخر"], onHold: ["On hold", "متوقف مؤقتًا"], completed: ["Completed", "مكتمل"], closed: ["Closed", "مغلق"] };
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.getElementById("lang").textContent = lang === "ar" ? "English" : "عربي";
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
+  document.getElementById("who").hidden = true;
+  renderAsks();
+  renderOwn();
+}
+
+document.getElementById("lang").onclick = () => {
+  lang = lang === "ar" ? "en" : "ar";
+  try { localStorage.setItem("pmo.lang", JSON.stringify(lang)); } catch (e) { /* storage unavailable */ }
+  applyLang();
+  if (current) run(current.tool, current.args, current.question ? (ASKS.find((a) => a.tool === current.tool && JSON.stringify(a.args) === JSON.stringify(current.args)) || {})[lang] || "" : "");
+};
+
+(async () => {
+  applyLang();
+  try {
+    await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "tamkeen-preview", version: "1" } });
+    tools = (await rpc("tools/list")).tools;
+    renderOwn();
+    run(ASKS[0].tool, ASKS[0].args, ASKS[0][lang]);
+  } catch (e) {
+    const out = document.getElementById("out");
+    out.hidden = false;
+    out.innerHTML = e.off ? `<div class="off">${esc(t("off"))}</div>` : `<div class="err">${esc(t("failed") + e.message)}</div>`;
+  }
+})();
+</script>
+</body>
+</html>

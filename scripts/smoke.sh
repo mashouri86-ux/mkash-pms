@@ -125,6 +125,8 @@ check "Copilot: a project is found by its code, with a Tamkeen link" 'mcp $owner
 check "Copilot: a project manager's Copilot sees their projects, not others" 'mcp $pm "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"tamkeen_search_projects\",\"arguments\":{\"limit\":100}}}" | jq -e "(.result.structuredContent.projects | map(.code) | index(\"1.1.1\") != null) and (.result.structuredContent.projects | map(.code) | index(\"1.1.3\") == null)" >/dev/null'
 check "Copilot: a sector lead's Copilot gets no KPIs (PMO and executives only)" '[ "$(mcp $lead "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"tamkeen_kpis\",\"arguments\":{}}}" | jq .result.isError)" = true ]'
 check "Copilot: someone not added to Tamkeen gets nothing (403)" 'signin stranger@example.org $J/stranger.txt; [ "$(code $J/stranger.txt -H "Content-Type: application/json" -X POST --data-binary "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}" $BASE/mcp)" = 403 ]'
+check "Copilot: only JSON is accepted (415 otherwise)" '[ "$(code $owner -X POST -d "x=1" $BASE/mcp)" = 415 ]'
+check "Copilot preview page is served" '[ "$(code $owner $BASE/system/copilot.html)" = 200 ]'
 check "Copilot: GET on the endpoint is refused (no event stream)" '[ "$(code $owner $BASE/mcp)" = 405 ]'
 
 echo "$pass passed, $fail failed"

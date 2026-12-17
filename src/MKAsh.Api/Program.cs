@@ -85,7 +85,17 @@ else
                 return Task.CompletedTask;
             };
         });
-    builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, o => o.Cookie.Name = "mkash.session");
+    builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, o =>
+    {
+        o.Cookie.Name = "mkash.session";
+        // /mcp accepts the cookie too (Copilot preview page): answer 401 there instead of redirecting to a sign-in page.
+        o.Events.OnRedirectToLogin = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments(McpEndpoint.Path) || ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = 401;
+            else ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
+    });
 
     // Microsoft 365 Copilot calls /mcp with an Entra access token for the signed-in person (single sign-on), not the site cookie.
     // The accepted token audiences are the app's ID URIs (Copilot:Audiences); see docs/copilot.md.
