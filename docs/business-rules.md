@@ -32,6 +32,7 @@ Variance = progress − planned.
 - **On track** when variance ≥ −5.
 - **At risk** when variance ≥ −15.
 - **Delayed** otherwise.
+- **Not started** (لم يبدأ بعد) when progress is 0% and the start date hasn't been reached yet. The start date is the project's own, or else its earliest activity's. A project with no dates yet also counts as not started. A project still at 0% after its start date keeps its band (usually Delayed), so late starters stay red and are still escalated (PMO decision, Dec 2026).
 - A stored status (On hold, Completed, Closed, Cancelled) always wins.
 
 ## KPIs
