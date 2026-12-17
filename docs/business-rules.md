@@ -86,3 +86,6 @@ Each KPI keeps its actual values by year (`history` in its KPI record, for examp
 
 ## Budget
 Screens, charts and reports show **actual spend**, not the approved budget. The budget stays in the stored project records (and in the change-request form, which follows the NPC template), but is no longer shown or exported. Until actual spend is entered on a project, money figures show "—".
+
+## Delivery forecast (Leadership S-curve)
+The Leadership page's S-curve adds a dashed line that carries the last six months' pace forward and shows when delivery would finish at that pace, against the plan's end date. Progress six months ago is estimated from the activities: a completed activity counts from its finish date, and one in progress is taken to have moved evenly since its start. Beyond 2040 the date is shown as "after 2040". In Arabic, time runs right to left.
