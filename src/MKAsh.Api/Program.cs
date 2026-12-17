@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
 using MKAsh.Api.Auth;
 using MKAsh.Api.Controllers;
+using MKAsh.Api.Copilot;
 using MKAsh.Api.Data;
 using MKAsh.Api.Services;
 
@@ -59,7 +61,7 @@ if (devAuth)
             o.SlidingExpiration = true;
             o.Events.OnRedirectToLogin = ctx =>
             {
-                if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = 401;
+                if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments(McpEndpoint.Path)) ctx.Response.StatusCode = 401;
                 else ctx.Response.Redirect(ctx.RedirectUri);
                 return Task.CompletedTask;
             };
@@ -75,7 +77,7 @@ else
             // Data calls from the page get 401 (the page then reloads through sign-in) instead of a redirect.
             o.Events.OnRedirectToIdentityProvider = ctx =>
             {
-                if (ctx.Request.Path.StartsWithSegments("/api"))
+                if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments(McpEndpoint.Path))
                 {
                     ctx.Response.StatusCode = 401;
                     ctx.HandleResponse();
@@ -84,6 +86,19 @@ else
             };
         });
     builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, o => o.Cookie.Name = "mkash.session");
+
+    // Microsoft 365 Copilot calls /mcp with an Entra access token for the signed-in person (single sign-on), not the site cookie.
+    // The accepted token audiences are the app's ID URIs (Copilot:Audiences); see docs/copilot.md.
+    if (cfg.GetValue("Copilot:Enabled", false))
+    {
+        var clientId = cfg["AzureAd:ClientId"] ?? "";
+        var audiences = cfg.GetSection("Copilot:Audiences").Get<string[]>() is { Length: > 0 } a ? a : new[] { clientId, $"api://{clientId}" };
+        builder.Services.AddAuthentication()
+            .AddMicrosoftIdentityWebApi(
+                jwt => jwt.TokenValidationParameters.ValidAudiences = audiences,
+                id => cfg.Bind("AzureAd", id),
+                JwtBearerDefaults.AuthenticationScheme);
+    }
 }
 // Everything requires sign-in unless marked otherwise (pages, data files, uploads).
 builder.Services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -140,7 +155,7 @@ app.Use(async (ctx, next) =>
 {
     var p = ctx.Request.Path;
     var guarded = (p.StartsWithSegments("/api") && !p.StartsWithSegments("/api/health") && !p.StartsWithSegments("/api/me"))
-                  || p.StartsWithSegments("/_blob")
+                  || p.StartsWithSegments("/_blob") || p.StartsWithSegments(McpEndpoint.Path)
                   || (p.StartsWithSegments("/data") && !p.StartsWithSegments("/data/brand") && !p.StartsWithSegments("/data/fonts"));
     if (guarded && ctx.User.Identity?.IsAuthenticated == true
         && !await ctx.RequestServices.GetRequiredService<MKAsh.Api.Services.Account>().IsRegisteredAsync(ctx.RequestAborted))
@@ -159,6 +174,7 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache",
 });
 app.MapControllers();
+McpEndpoint.Map(app, devAuth); // Tamkeen for Microsoft 365 Copilot (off unless Copilot:Enabled)
 // Health check for IT monitoring and load balancers: 200 when the server and its database are up, 503 otherwise.
 static async Task<IResult> Health(PmsDbContext db, CancellationToken ct)
 {

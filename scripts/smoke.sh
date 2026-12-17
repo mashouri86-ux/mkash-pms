@@ -114,5 +114,18 @@ check "Importing a full backup works and recognises files already there" '[ "$(a
 check "Importing a records-only JSON file still works" '[ "$(code $owner -X POST -H "$H" --data-binary "{\"collections\":{\"risks\":[{\"id\":\"r-imp\",\"projectId\":\"x\",\"title\":\"Imported\"}]}}" $BASE/api/import)" = 200 ] && [ "$(as $owner "$BASE/api/history?docId=r-imp" | jq -r .items[0].action)" = import ]'
 check "System pages are served (data transfer, change history)" '[ "$(code $owner $BASE/system/history.html)" = 200 ] && [ "$(code $owner $BASE/system/import.html)" = 200 ]'
 
+# ---------------- Tamkeen for Microsoft 365 Copilot (MCP, read-only) ----------------
+mcp() { local jar=$1; shift; curl -s -b "$jar" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -X POST --data-binary "$1" $BASE/mcp; }
+check "Copilot endpoint needs sign-in (401)" '[ "$(curl -s -o /dev/null -w %{http_code} -H "Content-Type: application/json" -X POST --data-binary "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}" $BASE/mcp)" = 401 ]'
+check "Copilot: MCP handshake" '[ "$(mcp $owner "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"smoke\",\"version\":\"1\"}}}" | jq -r .result.serverInfo.name)" = tamkeen ]'
+check "Copilot: notifications get 202 and no body" '[ "$(code $owner -H "Content-Type: application/json" -X POST --data-binary "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}" $BASE/mcp)" = 202 ]'
+check "Copilot: six read-only tools" '[ "$(mcp $owner "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}" | jq "[.result.tools[] | select(.annotations.readOnlyHint)] | length")" = 6 ]'
+check "Copilot: portfolio summary covers the 50 active projects" '[ "$(mcp $owner "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"tamkeen_portfolio_summary\",\"arguments\":{}}}" | jq .result.structuredContent.total.projects)" = 50 ]'
+check "Copilot: a project is found by its code, with a Tamkeen link" 'mcp $owner "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"tamkeen_get_project\",\"arguments\":{\"project\":\"1.1.1\"}}}" | jq -e ".result.structuredContent.project.link | endswith(\"#project/1.1.1\")" >/dev/null'
+check "Copilot: a project manager's Copilot sees their projects, not others" 'mcp $pm "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"tamkeen_search_projects\",\"arguments\":{\"limit\":100}}}" | jq -e "(.result.structuredContent.projects | map(.code) | index(\"1.1.1\") != null) and (.result.structuredContent.projects | map(.code) | index(\"1.1.3\") == null)" >/dev/null'
+check "Copilot: a sector lead's Copilot gets no KPIs (PMO and executives only)" '[ "$(mcp $lead "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"tamkeen_kpis\",\"arguments\":{}}}" | jq .result.isError)" = true ]'
+check "Copilot: someone not added to Tamkeen gets nothing (403)" 'signin stranger@example.org $J/stranger.txt; [ "$(code $J/stranger.txt -H "Content-Type: application/json" -X POST --data-binary "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}" $BASE/mcp)" = 403 ]'
+check "Copilot: GET on the endpoint is refused (no event stream)" '[ "$(code $owner $BASE/mcp)" = 405 ]'
+
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

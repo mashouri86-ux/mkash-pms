@@ -24,7 +24,7 @@ public class Account(IHttpContextAccessor http, PmsDbContext db, IConfiguration 
         {
             var u = http.HttpContext?.User;
             var v = u?.FindFirstValue("preferred_username") ?? u?.FindFirstValue(ClaimTypes.Email)
-                    ?? u?.FindFirstValue(ClaimTypes.Upn) ?? u?.FindFirstValue("email") ?? u?.FindFirstValue(ClaimTypes.Name) ?? "";
+                    ?? u?.FindFirstValue(ClaimTypes.Upn) ?? u?.FindFirstValue("upn") ?? u?.FindFirstValue("email") ?? u?.FindFirstValue(ClaimTypes.Name) ?? "";
             return v.Trim().ToLowerInvariant();
         }
     }

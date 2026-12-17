@@ -3847,7 +3847,9 @@ $("#themeBtn").addEventListener("click",()=>{S.theme=document.documentElement.da
 $("#progMode").addEventListener("change",e=>{S.progMode=e.target.value;store.set("progMode",S.progMode);render()});
 $("#currency").addEventListener("change",e=>{S.currency=e.target.value;store.set("currency",S.currency);render()});
 const VIEWS=["home","overview","exec","kpis","projects","workplan","updates","approvals","changes","risks","timeline","data","users"];
-function route(){const h=location.hash.replace("#","");if(h!=="changes"&&S.view==="changes"){S.crOpen=null;S.crDraft=null}S.view=VIEWS.includes(h)?h:"overview";render();window.scrollTo(0,0)}
+/* Links from Copilot and reports: #project/<code or id> opens that project on the Projects page */
+function openLinked(k,n){n=n||0;const p=S.loaded&&S.projects.find(x=>!x.archived&&(x.code===k||x.id===k));if(p){openDrawer(p.id);history.replaceState(null,"","#projects");return}if(n<80)setTimeout(()=>openLinked(k,n+1),400)}
+function route(){const h=location.hash.replace("#","");const lk=h.match(/^project\/(.+)$/);if(lk){S.view="projects";render();window.scrollTo(0,0);openLinked(decodeURIComponent(lk[1]));return}if(h!=="changes"&&S.view==="changes"){S.crOpen=null;S.crDraft=null}S.view=VIEWS.includes(h)?h:"overview";render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 /* tooltip */
 const tip=$("#tip");

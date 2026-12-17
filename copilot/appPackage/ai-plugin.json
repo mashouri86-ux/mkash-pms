@@ -1,0 +1,24 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "Tamkeen",
+  "namespace": "tamkeen",
+  "description_for_human": "Read-only access to the ministry's projects in Tamkeen, limited to what you can see in Tamkeen.",
+  "description_for_model": "Read-only tools over Tamkeen, the ministry's project management system: portfolio summary, project search and details, items waiting for approval, overdue activities and strategic KPIs. Every answer is limited to what the signed-in user may see.",
+  "functions": [],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "${{TAMKEEN_SSO_AUTH_ID}}"
+      },
+      "spec": {
+        "url": "${{TAMKEEN_URL}}/mcp"
+      },
+      "run_for_functions": [
+        "*"
+      ]
+    }
+  ]
+}
