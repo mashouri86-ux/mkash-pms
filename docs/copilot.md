@@ -92,6 +92,10 @@ In the server settings (or environment variables, e.g. `Copilot__Enabled=true`):
 
 If the ministry prefers to manage agents in Copilot Studio: create an agent → **Tools → Add a tool → Model Context Protocol** → server URL `https://<tamkeen>/mcp`, authentication **OAuth 2.0** with the Tamkeen app registration (authorization URL `https://login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize`, token URL `https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token`, scope `api://<tamkeen-client-id>/Tamkeen.Read`), add Copilot Studio's redirect URL to the app registration, then publish the agent to Teams and Microsoft 365 Copilot. Paste the instructions from `copilot/appPackage/declarativeAgent.json` into the agent's instructions.
 
+## Copilot preview (before Copilot is connected)
+
+**Data → System tools → Copilot preview** (`/system/copilot.html`) shows exactly what Copilot would get from Tamkeen for the signed-in person: pick one of the example questions, or choose a tool and its details. It shows the person's role and what they can see, the data in readable tables, and the raw data Copilot receives. It works on the test system today and on the ministry's servers once `Copilot:Enabled` is on. To see another role's view on the test system, sign in with that person's email in a private window.
+
 ## Testing without Copilot
 
 On a test system (`Auth:Mode=Development`), `/mcp` accepts the test sign-in cookie, and `Copilot:Enabled` is on in `appsettings.Development.json`. `scripts/smoke.sh` checks the handshake, the tools, role limits and refusals. Any MCP client works too, for example the MCP Inspector (`npx @modelcontextprotocol/inspector`) with the test system's cookie.

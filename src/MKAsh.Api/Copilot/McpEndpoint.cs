@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -18,10 +19,13 @@ public static class McpEndpoint
 {
     public const string Path = "/mcp";
 
-    /// <summary>Sign-in for /mcp: a Microsoft Entra access token (production) or the test sign-in cookie (Development).</summary>
+    /// <summary>
+    /// Sign-in for /mcp: a Microsoft Entra access token (Copilot, in production) or Tamkeen's own sign-in cookie
+    /// (the Copilot preview page, /system/copilot.html). Test systems only have the cookie.
+    /// </summary>
     public static AuthorizationPolicy Policy(bool devAuth) => devAuth
         ? new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()
-        : new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build();
+        : new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme, CookieAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build();
 
     public static void Map(WebApplication app, bool devAuth)
     {
@@ -36,6 +40,8 @@ public static class McpEndpoint
         IWebHostEnvironment web, IConfiguration cfg, ILoggerFactory logs, CancellationToken ct)
     {
         var log = logs.CreateLogger("Tamkeen.Copilot");
+        // JSON only: a browser on another site can't send that without permission (CORS), so the sign-in cookie can't be misused.
+        if (!ctx.Request.HasJsonContentType()) return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
         JsonNode? message;
         try { message = await JsonNode.ParseAsync(ctx.Request.Body, cancellationToken: ct); }
         catch (System.Text.Json.JsonException) { return Results.Json(McpServer.Error(null, -32700, "Parse error: the body isn't JSON."), statusCode: 400); }
