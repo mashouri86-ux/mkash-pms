@@ -14,6 +14,7 @@ MKAsh.Api (ASP.NET Core 10, LTS)
   /api/assets, /_blob/{id} ..... upload / open files (proof of completion, charters, closure files)
   /api/import, /api/export ..... data transfer; full backup with attachments as a zip (PMO only)
   /api/history ................. change history: who changed what, before and after (PMO only)
+  /mcp ......................... Tamkeen for Microsoft 365 Copilot: read-only MCP tools, Entra single sign-on (off unless Copilot:Enabled; see copilot.md)
   /health ...................... health check for IT monitoring (no sign-in)
   static files ................. the dashboard and its data files (kpis.json, roadmap pages, fonts, CR template)
         │

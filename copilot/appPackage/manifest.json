@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "1.0.0",
+  "id": "${{TAMKEEN_AGENT_APP_ID}}",
+  "developer": {
+    "name": "Ministry of Social Development and Family",
+    "websiteUrl": "${{TAMKEEN_URL}}",
+    "privacyUrl": "${{TAMKEEN_URL}}",
+    "termsOfUseUrl": "${{TAMKEEN_URL}}"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "Tamkeen",
+    "full": "Tamkeen · تمكين"
+  },
+  "description": {
+    "short": "Ask Copilot about the ministry's projects in Tamkeen.",
+    "full": "Tamkeen for Microsoft 365 Copilot answers questions about the Ministry of Social Development and Family's strategic projects: progress against plan, status by sector outcome and sector, items waiting for approval, overdue activities and strategic KPIs. It is read-only and shows each person only what they see in Tamkeen."
+  },
+  "accentColor": "#8A1538",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "tamkeenAgent",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "permissions": [
+    "identity"
+  ],
+  "validDomains": [
+    "${{TAMKEEN_HOST}}"
+  ]
+}

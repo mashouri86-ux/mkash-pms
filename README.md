@@ -7,6 +7,7 @@ Tamkeen (تمكين) is the project management system of the Ministry of Social 
 - sign-in with ministry accounts through Microsoft Entra ID;
 - a file store for proof of completion, project charters and closure attachments;
 - live updates between everyone who has it open.
+- answers in Microsoft 365 Copilot (Teams, Outlook, Word…), read-only and limited to what each person sees in Tamkeen ([setup](docs/copilot.md)).
 
 | Part | What it is | Folder |
 |---|---|---|
@@ -58,3 +59,4 @@ GitHub Actions runs the following on every push (`.github/workflows/ci.yml`):
 - [Business rules](docs/business-rules.md)
 - [Setup and deployment](docs/setup.md)
 - [Deployment guide for IT](docs/deployment-guide.md)
+- [Tamkeen for Microsoft 365 Copilot](docs/copilot.md)
