@@ -118,16 +118,32 @@ public static class ProgressRules
         if (p.StatusOverride is ProjectStatusOverride.Completed or ProjectStatusOverride.Closed) planned = 100;
 
         var variance = prog - planned;
-        return new ProjectMetrics(prog, planned, variance, planned > 0 ? prog / planned : null, acts.Count, Status(p, prog, variance));
+        return new ProjectMetrics(prog, planned, variance, planned > 0 ? prog / planned : null, acts.Count,
+            Status(p, prog, variance, StartReached(p, acts, today)));
     }
 
-    public static ProjectStatus Status(ProjectRow p, double progress, double variance) => p.StatusOverride switch
+    /// <summary>
+    /// The project's start date: its own start, or else its earliest activity start.
+    /// With neither, the start is not reached.
+    /// </summary>
+    public static bool StartReached(ProjectRow p, IReadOnlyList<ActivityRow> acts, DateOnly today)
+    {
+        var start = p.Start ?? acts.Where(a => a.PlannedStart.HasValue).Select(a => a.PlannedStart!.Value).DefaultIfEmpty().Min();
+        return start != default && start <= today;
+    }
+
+    /// <summary>
+    /// Not started: 0% progress and the start date not reached yet (PMO decision, Dec 2026).
+    /// A 0% project whose start has passed keeps its band (usually Delayed), so late starters stay red.
+    /// </summary>
+    public static ProjectStatus Status(ProjectRow p, double progress, double variance, bool startReached = true) => p.StatusOverride switch
     {
         ProjectStatusOverride.OnHold => ProjectStatus.OnHold,
         ProjectStatusOverride.Completed => ProjectStatus.Completed,
         ProjectStatusOverride.Closed => ProjectStatus.Closed,
         ProjectStatusOverride.Cancelled => ProjectStatus.Cancelled,
         _ => progress >= 99.5 ? ProjectStatus.Completed
+            : progress <= 0 && !startReached ? ProjectStatus.NotStarted
             : variance >= -5 ? ProjectStatus.OnTrack
             : variance >= -15 ? ProjectStatus.AtRisk
             : ProjectStatus.Delayed

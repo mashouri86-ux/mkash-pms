@@ -38,6 +38,29 @@ public class RuleTests
         Assert.Equal(expected, ProgressRules.Status(p, prog, prog - planned));
     }
 
+    [Theory]
+    [InlineData("2027-01-01", 0, ProjectStatus.NotStarted)]   // start not reached, nothing done
+    [InlineData(null, 0, ProjectStatus.NotStarted)]           // no dates yet
+    [InlineData("2026-11-01", 0, ProjectStatus.Delayed)]      // start passed at 0%: a late starter stays red
+    [InlineData("2027-01-01", 5, ProjectStatus.OnTrack)]      // work began early
+    public void Not_started_is_zero_progress_before_the_start_date(string? start, decimal progress, ProjectStatus expected)
+    {
+        var s = start is null ? (DateOnly?)null : DateOnly.Parse(start);
+        var p = new ProjectRow("x", s, s is null ? null : new DateOnly(2027, 12, 31), progress, ProjectStatusOverride.Auto, null);
+        var today = new DateOnly(2026, 12, 17);
+        var planned = s is { } d && d <= today ? 40 : 0;
+        Assert.Equal(expected, ProgressRules.Status(p, (double)progress, (double)progress - planned, ProgressRules.StartReached(p, [], today)));
+    }
+
+    [Fact]
+    public void Without_a_project_start_the_earliest_activity_start_counts()
+    {
+        var p = new ProjectRow("x", null, null, 0, ProjectStatusOverride.Auto, null);
+        var acts = new List<ActivityRow> { new("wp", "a", new DateOnly(2027, 2, 1), new DateOnly(2027, 3, 1), 0, ActivityStatus.NotStarted) };
+        Assert.Equal(ProjectStatus.NotStarted, ProgressRules.Metrics(p, acts, new DateOnly(2026, 12, 17), ProgressMode.PercentComplete).Status);
+        Assert.NotEqual(ProjectStatus.NotStarted, ProgressRules.Metrics(p, acts, new DateOnly(2027, 2, 15), ProgressMode.PercentComplete).Status);
+    }
+
     [Fact]
     public void Closed_override_wins()
     {

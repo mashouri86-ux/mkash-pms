@@ -7,7 +7,8 @@ public enum Role { Pmo, Executive, Lead, ProjectManager }
 public enum ProjectStatusOverride { Auto, OnHold, Completed, Closed, Cancelled }
 
 /// <summary>Calculated (or overridden) status shown everywhere.</summary>
-public enum ProjectStatus { OnTrack, AtRisk, Delayed, OnHold, Completed, Closed, Cancelled }
+/// <remarks>NotStarted: 0% progress and the start date not reached yet (or no start date).</remarks>
+public enum ProjectStatus { OnTrack, AtRisk, Delayed, OnHold, Completed, Closed, Cancelled, NotStarted }
 
 public enum ProjectPhase { Initiation, Planning, Execution, Monitoring, Closure }
 
