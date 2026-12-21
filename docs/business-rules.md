@@ -89,3 +89,10 @@ Screens, charts and reports show **actual spend**, not the approved budget. The 
 
 ## Delivery forecast (Leadership S-curve)
 The Leadership page's S-curve adds a dashed line that carries the last six months' pace forward and shows when delivery would finish at that pace, against the plan's end date. Progress six months ago is estimated from the activities: a completed activity counts from its finish date, and one in progress is taken to have moved evenly since its start. Beyond 2040 the date is shown as "after 2040". In Arabic, time runs right to left.
+
+## Status report (executive brief)
+The downloadable status report (Leadership → report; bi-weekly, monthly, quarterly or yearly) is an executive brief, approved Dec 2026. It covers the projects in the dashboard's current filters, and its figures are as of today.
+- **Page 1:** a paragraph stating where the portfolio stands (actual vs planned, variance in points, delayed and at-risk counts, the sector outcome furthest behind, and the forecast completion), five key figures, the status mix, the S-curve with forecast (same method as the Leadership page; right to left in Arabic), and the sector outcomes, furthest behind plan first.
+- **Page 2:** the 8 projects furthest behind plan, results by national lead, and what is needed from leadership (items waiting for a decision, recovery plans, periodic updates).
+- **Then:** each national lead's projects, leads furthest behind plan first and projects furthest behind within each lead; projects with no national lead come last.
+It prints on A4 with page numbers; open the downloaded file in a browser and print to PDF.

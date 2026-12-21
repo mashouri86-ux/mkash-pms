@@ -2328,66 +2328,152 @@ function vExecOld(){
   return kpis+execCharts(ps,g,by)+roll+`<div class="grid g2 mt">${att}${kdl}</div>`;
 }
 
-/* ---------- monthly status report (downloadable HTML, print to PDF) ---------- */
+/* ---------- status report: the executive brief (downloadable HTML, print to PDF; approved Dec 2026) ----------
+   Page 1: where the portfolio stands in words, key figures, status, S-curve with forecast, sector outcomes.
+   Page 2: projects furthest behind plan, results by national lead, what is needed from leadership.
+   Then: each national lead's projects. Covers the projects in the dashboard's current filters. */
 function reportHtml(R){
-  R=R||rpRange("monthly",0);const {ps,g,attn,kd}=execData();const ar=S.lang==="ar";const per=R.label;
-  const basis=t(S.progMode==="weighted"?"pmWeighted":"pmPct");
+  R=R||rpRange("monthly",0);const {ps}=execData();const ar=S.lang==="ar";const per=R.label;
+  const L=ar?{title:"الموجز التنفيذي لمحفظة المشاريع الاستراتيجية",asOf:"حتى",projects:"مشروعًا",projectsN:"مشاريع",projectsH:"المشاريع",actual:"الإنجاز الفعلي",plannedToday:"المخطط حتى اليوم",variancePts:"الانحراف (نقطة)",delayedN:"مشاريع متأخرة",budget:"الموازنة المعتمدة",
+      curve:"منحنى الإنجاز والتوقع",curveSub:"الزمن من اليمين إلى اليسار",planned:"المخطط",actualDone:"الفعلي (أنشطة منجزة)",forecast:"التوقع بوتيرة آخر ستة أشهر",pace:"الوتيرة الحالية",perMonth:"نقطة/شهر",planEnd:"نهاية الخطة",finish:"الاكتمال المتوقع",today:"اليوم",
+      outcomes:"النتائج القطاعية",worstFirst:"مرتبة من الأبعد عن الخطة",outcome:"النتيجة القطاعية",progVsPlan:"الإنجاز مقابل المخطط",progress:"الإنجاز",variance:"الانحراف",status:"الحالة",
+      attention:"مشاريع تحتاج إلى تدخل",furthest:"الأبعد عن الخطة",code:"الرمز",project:"المشروع",lead:"القائد الوطني/ممثل الإدارة",pm:"مدير المشروع",progPlan:"الإنجاز / المخطط",overdue:"أنشطة متأخرة",overdueS:"متأخرة",end:"الانتهاء",
+      byLead:"حسب القائد الوطني",needed:"المطلوب من القيادة",leadsProjects:"مشاريع كل قائد وطني",leadsSub:"مرتبة من الأبعد عن الخطة داخل كل قائد",noLead:"بدون قائد وطني محدد",
+      behind:n=>`${n} نقطة خلف الخطة`,ahead:n=>`${n} نقطة قبل الخطة`,onPlan:"على الخطة",
+      lede:(a)=>`بلغ الإنجاز الفعلي ${a.scope} <b>${a.prog}</b> مقابل <b>${a.planned}</b> مخطط حتى اليوم، أي <b>${a.vtxt}</b>. ${a.delayed} مشروعًا متأخرًا و${a.atRisk} معرضة للخطر من أصل ${a.n}${a.worst?`، وأكثر النتائج القطاعية تأخرًا «${a.worst}» (${a.worstV})`:""}.${a.finish?` بالوتيرة الحالية يكتمل التنفيذ في ${a.finish}${a.late?`، أي بعد نحو ${a.late} سنة من نهاية الخطة`:""}.`:""}`,
+      scopeAll:"للمحفظة",scopeF:"للمشاريع المختارة",
+      pending:n=>n?`${n} بندًا بانتظار القرار في تمكين (تحديثات وطلبات تغيير وإغلاق).`:"لا توجد قرارات معلقة في تمكين هذه الفترة.",
+      followUp:"متابعة خطط المعالجة للمشاريع الحمراء أعلاه مع القادة الوطنيين.",updates:(a,b)=>`اعتماد التحديثات الدورية: ${a} من ${b} مشروعًا قدّم تحديث هذه الدورة.`,
+      footer:"صادر من نظام تمكين",page:"صفحة",of:"من",basisNote:"الإنجاز = متوسط نسبة إنجاز الأنشطة؛ المخطط = ما كان ينبغي إنجازه حتى اليوم وفق الخطة المعتمدة"}
+    :{title:"Executive brief: strategic projects portfolio",asOf:"as of",projects:"projects",projectsN:"projects",projectsH:"Projects",actual:"Actual progress",plannedToday:"Planned by today",variancePts:"Variance (points)",delayedN:"Delayed projects",budget:"Approved budget",
+      curve:"Progress and forecast",curveSub:"",planned:"Planned",actualDone:"Actual (activities done)",forecast:"Forecast at the last six months' pace",pace:"Current pace",perMonth:"pts/month",planEnd:"Plan ends",finish:"Expected completion",today:"Today",
+      outcomes:"Sector outcomes",worstFirst:"furthest behind plan first",outcome:"Sector outcome",progVsPlan:"Progress vs planned",progress:"Progress",variance:"Variance",status:"Status",
+      attention:"Projects needing intervention",furthest:"furthest behind plan",code:"Code",project:"Project",lead:"National lead / owner representative",pm:"Project manager",progPlan:"Progress / planned",overdue:"Overdue activities",overdueS:"Overdue",end:"End",
+      byLead:"By national lead",needed:"What is needed from leadership",leadsProjects:"Each national lead's projects",leadsSub:"furthest behind plan first within each lead",noLead:"No national lead set",
+      behind:n=>`${n} points behind plan`,ahead:n=>`${n} points ahead of plan`,onPlan:"on plan",
+      lede:(a)=>`Actual progress ${a.scope} is <b>${a.prog}</b> against <b>${a.planned}</b> planned for today: <b>${a.vtxt}</b>. ${a.delayed} of ${a.n} projects are delayed and ${a.atRisk} at risk${a.worst?`; the sector outcome furthest behind is “${a.worst}” (${a.worstV})`:""}.${a.finish?` At the current pace, delivery finishes in ${a.finish}${a.late?`, about ${a.late} years after the plan ends`:""}.`:""}`,
+      scopeAll:"for the portfolio",scopeF:"for the selected projects",
+      pending:n=>n?`${n} items are waiting for a decision in Tamkeen (updates, change and closure requests).`:"No decisions are waiting in Tamkeen this period.",
+      followUp:"Follow up the recovery plans for the red projects above with the national leads.",updates:(a,b)=>`Approve the periodic updates: ${a} of ${b} projects have submitted this cycle.`,
+      footer:"Generated by Tamkeen",page:"Page",of:"of",basisNote:"Progress = average completion of activities; planned = where the approved plan says each project should be today"};
+  const C={onTrack:"#129B82",atRisk:"#D9A93A",delayed:"#8A1538",notStarted:"#9DB6CE",onHold:"#9a9a9a",completed:"#4194B3",closed:"#0D4261",cancelled:"#9a9a9a"};
+  const OCC={1:"#8A1538",2:"#C2185B",3:"#0D4261",4:"#129B82",5:"#A0742C",6:"#5B5B7A"};
+  const ORDER=["delayed","atRisk","onTrack","notStarted","onHold","completed","closed"];
+  const info=ps.map(p=>({p,m:metrics(p),s:ST(p),od:actsOf(p.id).filter(a=>actState(a)==="overdue").length}));
+  const grp=list=>grpStats(list.map(x=>x.p));const G=grp(info);const V=G.prog-G.planned;
+  const P=v=>num(Math.round(v),0)+"%";const N=v=>num(Math.round(v),0);
+  const sg=v=>{const r=Math.round(v);return "\u2066"+(r>0?"+":r<0?"−":"")+num(Math.abs(r),0)+"\u2069"};
+  const vtxt=v=>{const r=Math.round(v);return r<0?L.behind(num(-r,0)):r>0?L.ahead(num(r,0)):L.onPlan};
+  const vc=v=>v>=-5?"g":v>=-15?"a":"r";
+  const cnt=s=>info.filter(x=>x.s===s).length;
+  const stl=s=>t("st_"+s).replace(/\s*\([^)]*\)\s*$/,"");
+  const tag=s=>`<span class="tag" style="--c:${C[s]||"#999"}">${esc(stl(s))}</span>`;
+  const bul=(a,b,w)=>`<span class="bul" style="width:${w}px"><i class="pl" style="width:${clamp(b,0,100)}%"></i><i class="ac" style="width:${clamp(a,0,100)}%"></i></span>`;
+  const mix=list=>{const n=list.length||1;return `<span class="mix">${ORDER.map(s=>{const k=list.filter(x=>x.s===s).length;return k?`<i style="width:${k/n*100}%;background:${C[s]}"></i>`:""}).join("")}</span>`};
+  const squares=list=>`<span class="sq">${[...list].sort((a,b)=>ORDER.indexOf(a.s)-ORDER.indexOf(b.s)).map(x=>`<i style="background:${C[x.s]||"#999"}"></i>`).join("")}</span>`;
+  const key=items=>`<div class="key">${items.map(([c,l])=>`<span><i style="background:${c}"></i>${esc(l)}</span>`).join("")}</div>`;
+  const monthYear=d=>fdate(d,{month:"long",year:"numeric"});
+  /* S-curve with forecast (same method as the Leadership page); in Arabic time runs right to left */
+  const sc=(()=>{const acts=[];info.forEach(x=>actsOf(x.p.id).forEach(a=>{const s=parseD(a.ps),e=parseD(a.pe);if(s&&e)acts.push({s,e,pr:clamp(+a.pr||0,0,100),done:actState(a)==="done",ae:parseD(a.ae)||e})}));
+    if(acts.length<3)return null;
+    const plannedAt=d=>mean(acts.map(x=>d>=x.e?100:d<x.s?0:days(x.s,d)/Math.max(1,days(x.s,x.e))*100));const actualAt=d=>mean(acts.map(x=>x.done&&x.ae<=d?100:0));
+    const nowAct=mean(acts.map(x=>x.pr)),nowPl=plannedAt(TODAY);const back=new Date(TODAY.getFullYear(),TODAY.getMonth()-6,TODAY.getDate());
+    const thenAct=Math.min(nowAct,mean(acts.map(x=>x.done&&x.ae<=back?100:x.s<=back?x.pr*Math.min(1,days(x.s,back)/Math.max(1,days(x.s,TODAY))):0)));
+    const perDay=(nowAct-thenAct)/Math.max(1,days(back,TODAY));const planEnd=new Date(Math.max(...acts.map(x=>x.e)));const CAP=new Date(2040,0,1);
+    const finish=nowAct>=100?null:perDay>0?new Date(TODAY.getTime()+(100-nowAct)/perDay*864e5):null;
+    let a0=new Date(Math.min(...acts.map(x=>x.s)));a0=new Date(a0.getFullYear(),a0.getMonth(),1);
+    const end=new Date(Math.max(planEnd,finish&&finish<CAP?finish:planEnd));const a1=new Date(end.getFullYear(),end.getMonth()+1,1);
+    const months=[];for(let d=new Date(a0);d<=a1;d=new Date(d.getFullYear(),d.getMonth()+1,1))months.push(d);
+    const W=720,H=230,Lm=ar?14:40,Rm=ar?40:14,T=22,B=26,span=(a1-a0)||1;
+    const X=d=>ar?W-Rm-(d-a0)/span*(W-Lm-Rm):Lm+(d-a0)/span*(W-Lm-Rm),Y=v=>T+(1-v/100)*(H-T-B);
+    const path=pts=>pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" ");
+    const pl=months.filter(d=>d<=new Date(planEnd.getFullYear(),planEnd.getMonth()+1,1)).map(d=>[X(d),Y(plannedAt(d))]);
+    const ac=months.filter(d=>d<=TODAY).map(d=>[X(d),Y(actualAt(d))]);ac.push([X(TODAY),Y(nowAct)]);
+    let o=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="direction:ltr;display:block">`;
+    [0,50,100].forEach(v=>o+=`<line x1="${Lm}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ece8df"/><text x="${ar?W-Rm+6:Lm-6}" y="${Y(v)+4}" text-anchor="${ar?"start":"end"}" font-size="10" fill="#8a877e">${v}%</text>`);
+    months.filter(d=>d.getMonth()===0).forEach(d=>o+=`<text x="${X(d)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#8a877e">${d.getFullYear()}</text>`);
+    o+=`<line x1="${X(planEnd)}" x2="${X(planEnd)}" y1="${Y(100)}" y2="${H-B}" stroke="#A29475" stroke-dasharray="2 3"/><path d="${path(pl)}" fill="none" stroke="#A29475" stroke-width="2"/><path d="${path(ac)}" fill="none" stroke="#0D4261" stroke-width="2.4"/>`;
+    if(finish){const fe=finish<=a1?finish:a1,fv=finish<=a1?100:nowAct+perDay*days(TODAY,a1);o+=`<path d="M${X(TODAY)} ${Y(nowAct)} L${X(fe)} ${Y(fv)}" stroke="#8A1538" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>`;
+      if(finish<=a1)o+=`<circle cx="${X(finish)}" cy="${Y(100)}" r="3.5" fill="#8A1538"/><text x="${X(finish)}" y="${Y(100)-7}" text-anchor="middle" font-size="10" font-weight="700" fill="#8A1538">${finish.getFullYear()}</text>`}
+    o+=`<line x1="${X(TODAY)}" x2="${X(TODAY)}" y1="${T-6}" y2="${H-B}" stroke="#7A102E" stroke-dasharray="2 2"/><text x="${X(TODAY)}" y="${T-9}" text-anchor="middle" font-size="10" fill="#7A102E">${esc(L.today)}</text>`;
+    o+=`<circle cx="${X(TODAY)}" cy="${Y(nowAct)}" r="3.5" fill="#0D4261"/><circle cx="${X(TODAY)}" cy="${Y(nowPl)}" r="3.5" fill="#A29475"/></svg>`;
+    return {svg:o,finish:finish&&finish<CAP?finish:null,planEnd,perMonth:Math.max(0,perDay)*30.44}})();
+  /* groups */
+  const ocNum=p=>+((String(p.portfolio||"").match(/^\d+/)||[0])[0]);
+  const ocRows=[...new Set(info.map(x=>x.p.portfolio||""))].map(k=>({k,n:ocNum({portfolio:k}),l:info.filter(x=>(x.p.portfolio||"")===k)})).map(x=>({...x,g:grp(x.l)})).sort((a,b)=>(a.g.prog-a.g.planned)-(b.g.prog-b.g.planned));
+  const leads=[...new Set(info.map(x=>x.p.sponsor||""))].map(k=>({k,l:info.filter(x=>(x.p.sponsor||"")===k)})).map(x=>({...x,g:grp(x.l),od:x.l.reduce((a,y)=>a+y.od,0)})).sort((a,b)=>(!a.k)-(!b.k)||(a.g.prog-a.g.planned)-(b.g.prog-b.g.planned));
+  const leadName=k=>k?tv(k):L.noLead;
+  const attn=info.filter(x=>x.s==="delayed"||x.s==="atRisk").sort((a,b)=>a.m.variance-b.m.variance).slice(0,8);
+  const pending=(S.updates||[]).filter(u=>u.status==="pending"&&ps.some(p=>p.id===u.projectId)).length+(S.changes||[]).filter(c=>["lead","pmo","npc"].includes(c.status)&&ps.some(p=>p.id===c.projectId)).length+(S.closures||[]).filter(c=>c.status==="pending"&&ps.some(p=>p.id===c.projectId)).length;
   const filt=[S.filters.portfolio,S.filters.init,S.filters.dept,S.filters.status&&t("st_"+S.filters.status),S.filters.q].filter(Boolean).map(tv).join(" · ");
-  const P=v=>pct(v),C={onTrack:"#129B82",atRisk:"#E0B54F",delayed:"#8A1538",completed:"#4194B3",onHold:"#9a9a9a",closed:"#0D4261",notStarted:"#7F9DBB"};
-  const SK=["closed","completed","onTrack","atRisk","delayed","onHold","notStarted"];
-  const chip=s=>`<span class="st" style="color:${s==="atRisk"?"#9a7614":C[s]}">${STATUS_ICON[s]||"●"} ${esc(t("st_"+s))}</span>`;
-  const bar=(a,b)=>`<div class="bar"><b style="width:${Math.max(0,Math.min(100,a))}%"></b><i style="${ar?"right":"left"}:${Math.max(0,Math.min(100,b))}%"></i></div>`;
-  /* charts */
-  const donut=(segs,center,sub)=>{const R=52,r=34,cx=70,cy=70,tot=segs.reduce((a,x)=>a+x.v,0)||1;let a0=-Math.PI/2,out="";
-    for(const x of segs){if(!x.v)continue;const a1=a0+x.v/tot*2*Math.PI,lg=a1-a0>Math.PI?1:0;
-      const p=(a,rr)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];const [x0,y0]=p(a0,R),[x1,y1]=p(a1,R),[x2,y2]=p(a1,r),[x3,y3]=p(a0,r);
-      out+=x.v===tot?`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${x.c}" stroke-width="${R-r}"/>`:`<path d="M${x0} ${y0}A${R} ${R} 0 ${lg} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${lg} 0 ${x3} ${y3}Z" fill="${x.c}"/>`;a0=a1}
-    return `<svg viewBox="0 0 140 140" width="132" height="132">${out}<text x="70" y="70" text-anchor="middle" font-size="22" font-weight="700" fill="#1d1d1b">${center}</text><text x="70" y="88" text-anchor="middle" font-size="10" fill="#666">${sub}</text></svg>`};
-  const legend=segs=>`<div class="lg">${segs.filter(x=>x.v).map(x=>`<div><i style="background:${x.c}"></i>${esc(x.l)} <b>${num(x.v)}</b></div>`).join("")}</div>`;
-  const gauge=(a,b)=>{const cx=90,cy=86,R=70,w=16,pt=v=>{const an=Math.PI*(1-Math.max(0,Math.min(100,v))/100);return [cx+R*Math.cos(an),cy-R*Math.sin(an)]};
-    const arc=(v,col)=>{const [x,y]=pt(v);return v<=0?"":`<path d="M${cx-R} ${cy}A${R} ${R} 0 0 1 ${x} ${y}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="butt"/>`};
-    const [tx,ty]=pt(b),an=Math.PI*(1-Math.max(0,Math.min(100,b))/100);
-    return `<svg viewBox="0 0 180 104" width="190" height="110" style="direction:ltr">${arc(100,"#ebeae4")}${arc(a,"#0D4261")}<line x1="${cx+(R-w/2-4)*Math.cos(an)}" y1="${cy-(R-w/2-4)*Math.sin(an)}" x2="${cx+(R+w/2+4)*Math.cos(an)}" y2="${cy-(R+w/2+4)*Math.sin(an)}" stroke="#A29475" stroke-width="3"/><text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="24" font-weight="700" fill="#0D4261">${P(a)}</text><text x="${cx}" y="${cy+12}" text-anchor="middle" font-size="10" fill="#666">${esc(t("planned"))} ${P(b)}</text></svg>`};
-  const stack=(segs)=>{const tot=segs.reduce((a,x)=>a+x.v,0)||1;return `<div class="stk">${segs.filter(x=>x.v).map(x=>`<i style="width:${x.v/tot*100}%;background:${x.c}" title="${esc(x.l)}"></i>`).join("")}</div>`};
-  const groupsOf=key=>{const m=new Map();for(const p of ps){const k=EXEC_GROUPS[key](p)||"—";if(!m.has(k))m.set(k,[]);m.get(k).push(p)}
-    return [...m.entries()].map(([k,l])=>({k,g:grpStats(l)})).sort((a,b)=>(a.g.prog-a.g.planned)-(b.g.prog-b.g.planned))};
-  const bullets=R=>`<div class="bul">${R.map(({k,g:x})=>`<div class="br"><div class="bl">${esc(tv(k)||k)} <span>(${num(x.n)})</span></div><div class="bt"><b style="width:${Math.min(100,x.prog)}%"></b><i style="${ar?"right":"left"}:${Math.min(100,x.planned)}%"></i></div><div class="bv"><b>${P(x.prog)}</b> / ${P(x.planned)}</div><div class="bm">${stack(SK.map(s=>({v:x[s],c:C[s],l:t("st_"+s)})))}</div></div>`).join("")}<div class="bkey"><span><i class="ka"></i>${esc(t("progress"))}</span><span><i class="kp"></i>${esc(t("planned"))}</span>${SK.slice(0,4).map(s=>`<span><i style="background:${C[s]}"></i>${esc(t("st_"+s))}</span>`).join("")}</div></div>`;
-  const grpSection=key=>{const R=groupsOf(key);return `<h2>${esc(t("exBy_"+key))}</h2>${bullets(R)}<table class="mt"><thead><tr><th>${esc(t("exBy_"+key))}</th><th>${esc(t("nav_projects"))}</th><th>${esc(t("progress"))}</th><th>${esc(t("planned"))}</th><th>${esc(t("variance"))}</th><th>${esc(t("st_onTrack"))}</th><th>${esc(t("st_atRisk"))}</th><th>${esc(t("st_delayed"))}</th><th>${esc(t("exOverdue"))}</th><th>${esc(t("exUpdates"))}</th></tr></thead><tbody>${R.map(({k,g:x})=>`<tr><td>${esc(tv(k)||k)}</td><td class="n">${num(x.n)}</td><td class="n">${P(x.prog)}</td><td class="n">${P(x.planned)}</td><td class="n">${num(x.prog-x.planned,0)}</td><td class="n">${num(x.onTrack+x.completed+(x.closed||0))}</td><td class="n">${num(x.atRisk)}</td><td class="n">${num(x.delayed)}</td><td class="n">${num(x.od)}</td><td class="n">${num(x.sub)}/${num(x.n)}</td></tr>`).join("")}</tbody></table>`};
-  const stSegs=SK.map(s=>({v:g[s],c:C[s],l:t("st_"+s)}));
-  const uSt={submitted:g.ms.filter(x=>x.u==="submitted").length,edited:g.ms.filter(x=>x.u==="edited").length,none:g.ms.filter(x=>x.u==="none").length};
-  const uSegs=[{v:uSt.submitted,c:"#129B82",l:t("upd_submitted")},{v:uSt.edited,c:"#E0B54F",l:t("upd_edited")},{v:uSt.none,c:"#c9c6bb",l:t("upd_none")}];
-  const reg=[...g.ms].sort((a,b)=>String(a.p.code).localeCompare(String(b.p.code),undefined,{numeric:true}));
-  return `<!DOCTYPE html><html lang="${S.lang}" dir="${ar?"rtl":"ltr"}"><head><meta charset="utf-8"><title>${esc(t("rpTitle_"+R.type))} – ${esc(per)}</title><style>
-  :root{--s1:#0D4261;--s2:#A29475;--grid:#e9e8e2;--muted:#8a8a8a;--critical:#8A1538;--text:#1d1d1b;--text-2:#555;--surface:#fff}
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  @page{size:A4;margin:13mm}body{font-family:${ar?"Tahoma,Arial":"Segoe UI,Helvetica,Arial"},sans-serif;color:#1d1d1b;font-size:11px;margin:0}
-  header{border-bottom:3px solid #8A1538;padding-bottom:10px;margin-bottom:12px}h1{font-size:20px;margin:0;color:#8A1538}.meta{color:#666;margin-top:4px}
-  h2{font-size:14px;margin:18px 0 8px;color:#0D4261;break-after:avoid}.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-  .k{border:1px solid #ddd;border-radius:8px;padding:8px}.k b{display:block;font-size:18px;margin-top:2px}.k small{color:#666}
-  .viz{display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:10px;margin-top:10px;break-inside:avoid}.panel{border:1px solid #ddd;border-radius:8px;padding:10px;break-inside:avoid}.panel h3{margin:0 0 6px;font-size:11.5px;color:#0D4261}
-  .dn{display:flex;align-items:center;gap:10px}.lg div{display:flex;align-items:center;gap:6px;margin:3px 0;white-space:nowrap}.lg i,.bkey i{display:inline-block;width:10px;height:10px;border-radius:2px}.lg b{margin-inline-start:auto;padding-inline-start:8px}
-  .stk{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#ebeae4}.stk i{display:block;height:100%}
-  .big{font-size:26px;font-weight:700;margin:6px 0 8px}.scv{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-top:10px;break-inside:avoid}.scv svg{width:100%;height:auto}.scv .kk{display:flex;gap:14px;color:#555;font-size:10px}.scv .kk i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-inline-end:4px}
-  .bul{border:1px solid #ddd;border-radius:8px;padding:8px 10px;break-inside:avoid}.br{display:grid;grid-template-columns:170px 1fr 92px 120px;gap:10px;align-items:center;padding:4px 0;border-bottom:1px dashed #eee}
-  .bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bl span{color:#888}.bt{position:relative;height:12px;background:#ebeae4;border-radius:3px}.bt b{position:absolute;inset-block:0;${ar?"right":"left"}:0;background:#0D4261;border-radius:3px}.bt i{position:absolute;top:-3px;bottom:-3px;width:3px;background:#A29475}
-  .bv{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.bkey{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;color:#666;font-size:10px}.bkey span{display:inline-flex;align-items:center;gap:4px}.ka{background:#0D4261}.kp{background:#A29475;width:3px!important}
-  table{width:100%;border-collapse:collapse;break-inside:auto}table.mt{margin-top:8px}th,td{border-bottom:1px solid #e3e1da;padding:4px 6px;text-align:start;vertical-align:top}
-  th{background:#f3f1ea;font-weight:600}tr{break-inside:avoid}.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}.st{white-space:nowrap;font-weight:600}
-  .bar{position:relative;height:7px;background:#ebeae4;border-radius:3px;min-width:80px;margin-top:4px}.bar b{position:absolute;inset-block:0;${ar?"right":"left"}:0;background:#0D4261;border-radius:3px}.bar i{position:absolute;top:-2px;bottom:-2px;width:2px;background:#A29475}
-  .note{color:#555;font-style:italic}.pb{break-before:page}footer{margin-top:18px;color:#888;font-size:10px}</style></head><body>
-  <header style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div><h1>${esc(t("rpTitle_"+R.type))}</h1><div class="meta">${esc(per)} · ${esc(t("rpAsOf",{d:fdate(isoToday(),{day:"numeric",month:"long",year:"numeric"})}))} · ${esc(t("rpBasis"))}: ${esc(basis)}${filt?` · ${esc(t("rpFilter"))}: ${esc(filt)}`:""}</div></div>${brandImgs()}</header>
-  <div class="kpis"><div class="k"><small>${esc(t("progress"))}</small><b>${P(g.prog)}</b><small>${esc(t("planned"))} ${P(g.planned)}</small></div><div class="k"><small>${esc(t("nav_projects"))}</small><b>${num(g.n)}</b><small>${esc(t("st_delayed"))} ${num(g.delayed)} · ${esc(t("st_atRisk"))} ${num(g.atRisk)}</small></div><div class="k"><small>${esc(t("exBudget"))}</small><b>${money(g.budget)}</b></div><div class="k"><small>${esc(t("exOverdue"))}</small><b>${num(g.od)}</b></div><div class="k"><small>${esc(t("exUpdates"))}</small><b>${num(g.sub)} / ${num(g.n)}</b></div></div>
-  ${rpPeriodHtml(ps,R,P,chip)}
-  <h2>${esc(t("rpPortfolioNow"))}</h2>
-  <div class="viz"><div class="panel"><h3>${esc(t("rpStatusMix"))}</h3><div class="dn">${donut(stSegs.map(x=>({v:x.v,c:x.c})),num(g.n),esc(t("nav_projects")))}${legend(stSegs)}</div></div>
-   <div class="panel" style="text-align:center"><h3 style="text-align:start">${esc(t("rpGauge"))}</h3>${gauge(g.prog,g.planned)}<div class="meta">${esc(t("variance"))}: <b>${num(g.prog-g.planned,0)}</b> ${esc(t("rpPts"))}</div></div>
-   <div class="panel"><h3>${esc(t("exUpdates"))} · ${esc(curCycle().label)}</h3><div class="big">${num(uSt.submitted)}<span style="font-size:13px;color:#666"> / ${num(g.n)}</span></div>${stack(uSegs)}${legend(uSegs)}</div></div>
-  <div class="scv"><h3 style="margin:0 0 4px;font-size:11.5px;color:#0D4261">${esc(t("cSCurve"))}</h3><div class="kk"><span><i style="background:#A29475"></i>${esc(t("planned"))}</span><span><i style="background:#0D4261"></i>${esc(t("actualDone"))}</span></div>${sCurve(ps)}</div>
-  ${grpSection("sponsor")}${grpSection("dept")}
-  <h2 class="pb">${esc(t("exAttention"))}</h2><table><thead><tr><th>${esc(t("code"))}</th><th>${esc(t("project"))}</th><th>${esc(t("manager"))}</th><th>${esc(t("status"))}</th><th style="min-width:140px">${esc(t("progress"))} / ${esc(t("planned"))}</th><th>${esc(t("updComment"))}</th></tr></thead><tbody>${attn.map(({p,m,s})=>{const pl=planOf(p.id)||{};const note=pl.submitted&&pl.submitted.period===curPeriod()?pl.submitted.note:"";return `<tr><td class="n">${esc(p.code)}</td><td>${esc(pname(p))}</td><td>${esc(p.manager||"—")}</td><td>${chip(s)}</td><td><span class="n">${P(m.prog)} / ${P(m.planned)}</span>${bar(m.prog,m.planned)}</td><td class="note">${esc(note||"")}</td></tr>`}).join("")}</tbody></table>
-  <h2>${esc(t("exKeyDel"))}</h2><table><thead><tr><th>${esc(t("due"))}</th><th>${esc(t("code"))}</th><th>${esc(t("activity"))}</th><th>${esc(t("status"))}</th></tr></thead><tbody>${kd.slice(0,25).map(({p,a,s})=>`<tr><td class="n">${fdate(a.pe)}</td><td class="n">${esc(p.code)}</td><td>${esc(a.t)}</td><td>${s==="overdue"?chip("delayed").replace(esc(t("st_delayed")),esc(t("ms_overdue"))):esc(t("ms_"+s))}</td></tr>`).join("")||`<tr><td colspan="4">${esc(t("none"))}</td></tr>`}</tbody></table>
-  <h2 class="pb">${esc(t("rpRegister"))}</h2><table><thead><tr><th>${esc(t("code"))}</th><th>${esc(t("project"))}</th><th>${esc(t("manager"))}</th><th>${esc(t("status"))}</th><th style="min-width:120px">${esc(t("progress"))} / ${esc(t("planned"))}</th><th>${esc(t("variance"))}</th><th>${esc(t("upd_submitted"))}</th></tr></thead><tbody>${reg.map(({p,m,s,u})=>`<tr><td class="n">${esc(p.code)}</td><td>${esc(pname(p))}</td><td>${esc(p.manager||"—")}</td><td>${chip(s)}</td><td><span class="n">${P(m.prog)} / ${P(m.planned)}</span>${bar(m.prog,m.planned)}</td><td class="n">${num(m.variance,0)}</td><td>${esc(t("upd_"+u))}</td></tr>`).join("")}</tbody></table>
-  <footer>${esc(t("rpFooter"))}</footer></body></html>`}
+  const late=sc&&sc.finish?(sc.finish-sc.planEnd)/(365.25*864e5):0;
+  const worst=ocRows.length>1?ocRows[0]:null;
+  const head=sub=>`<div class="hd"><div><h1>${esc(L.title)}</h1><div class="sub">${esc(sub)}</div></div>${brandImgs()}</div>`;
+  const sub1=`${t("rpt_"+R.type)} · ${per} · ${L.asOf} ${fdate(TODAY,{day:"numeric",month:"long",year:"numeric"})} · ${N(G.n)} ${L.projects}${filt?` · ${t("rpFilter")}: ${filt}`:""}`;
+  const projRow=y=>`<tr><td class="c">${esc(y.p.code)}</td><td>${esc(pname(y.p))}</td><td>${esc(y.p.manager||"—")}</td><td>${tag(y.s)}</td><td><span class="n">${P(y.m.prog)} / ${P(y.m.planned)}</span> ${bul(y.m.prog,y.m.planned,54)}</td><td class="n ${vc(y.m.variance)}">${sg(y.m.variance)}</td><td class="c">${N(y.od)}</td><td class="c">${y.p.end?esc(fdate(y.p.end,{month:"short",year:"numeric"})):"—"}</td></tr>`;
+  const foot=`${L.title} · ${L.footer} ${fdate(TODAY,{day:"numeric",month:"long",year:"numeric"})} · ${L.basisNote}`;
+  const css=`@page{size:A4;margin:13mm 13mm 17mm;@bottom-${ar?"right":"left"}{content:${JSON.stringify(foot)};font:8px ${ar?'"IBM Plex Sans Arabic","Segoe UI",Tahoma':"Inter,\"Segoe UI\""},sans-serif;color:#8a877e}@bottom-${ar?"left":"right"}{content:"${L.page} " counter(page) " ${L.of} " counter(pages);font:8.5px sans-serif;color:#8a877e}}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:0;background:#e9e6df;font-family:${ar?'"IBM Plex Sans Arabic","Segoe UI",Tahoma,"Noto Sans Arabic"':'Inter,"Segoe UI",Roboto,Helvetica,Arial'},sans-serif;color:#1d1d1b}
+  .page{break-before:page}.page:first-child{break-before:auto}
+  @media screen{body{padding:10mm 0}.page{width:210mm;margin:0 auto 10mm;background:#fff;padding:13mm;box-shadow:0 1px 4px #0002}}
+  @media print{body{background:#fff;padding:0}}
+  .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:2px solid #7A102E;padding-bottom:8px;margin-bottom:12px}
+  .hd h1{font-size:17px;margin:0;color:#7A102E}.hd .sub{font-size:11px;color:#6b6860;margin-top:2px}.hd img{max-height:34px}
+  h2{font-size:13.5px;margin:14px 0 6px;break-after:avoid}h2 small{font-weight:400;color:#8a877e;font-size:10.5px;margin-inline-start:6px}
+  table{width:100%;border-collapse:collapse;font-size:10.5px}thead{display:table-header-group}tr{break-inside:avoid}
+  th{font-weight:600;color:#6b6860;text-align:start;padding:5px 6px;border-bottom:1.5px solid #d9d4c7;font-size:9.5px}
+  td{padding:5px 6px;border-bottom:1px solid #f0ece3;vertical-align:middle}
+  td.n,.n{font-variant-numeric:tabular-nums;white-space:nowrap}td.n{direction:ltr;text-align:${ar?"right":"left"}}td.c{color:#6b6860;font-variant-numeric:tabular-nums}
+  .g{color:#0b7a64}.a{color:#a07714}.r{color:#8A1538}
+  .tag{display:inline-block;font-size:9.5px;font-weight:600;padding:1px 7px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);white-space:nowrap}
+  .bul{display:inline-block;position:relative;height:9px;background:#efece5;border-radius:3px;vertical-align:middle}
+  .bul .pl{position:absolute;top:0;bottom:0;${ar?"right":"left"}:0;background:#d8ccb0;border-radius:3px}.bul .ac{position:absolute;top:2px;bottom:2px;${ar?"right":"left"}:0;background:#0D4261;border-radius:2px}
+  .mix{display:inline-flex;width:100px;height:8px;border-radius:4px;overflow:hidden;vertical-align:middle;background:#eee}.mix i{display:block;height:100%}
+  .sq{display:inline-flex;flex-wrap:wrap;gap:2px;max-width:150px;vertical-align:middle}.sq i{width:8px;height:8px;border-radius:2px;display:block}
+  .key{display:flex;flex-wrap:wrap;gap:12px;font-size:9.5px;color:#6b6860;margin-top:6px}.key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:4px;vertical-align:-1px}
+  .lede{background:#faf6ef;border-inline-start:4px solid #7A102E;padding:12px 16px;border-radius:4px;margin-bottom:14px;font-size:13px;line-height:1.9}.lede b{color:#7A102E}
+  .kf{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #ece8df;border-radius:8px}
+  .kf div{padding:10px 12px;border-inline-start:1px solid #ece8df}.kf div:first-child{border-inline-start:0}
+  .kf b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}.kf span{font-size:10px;color:#6b6860}
+  .stbar{display:flex;height:14px;border-radius:4px;overflow:hidden;margin:10px 0 4px}.stbar i{display:block;height:100%}
+  .box{border:1px solid #ece8df;border-radius:8px;padding:10px 12px}
+  .fc{display:flex;gap:22px;margin-top:6px;font-size:10px;color:#6b6860}.fc b{display:block;font-size:15px;color:#1d1d1b}
+  .ask{border:1px dashed #c9bfa8;border-radius:8px;padding:10px 12px;font-size:11.5px;line-height:1.8}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px}
+  table.byl{font-size:10px;table-layout:fixed}table.byl td{padding:4px 5px}table.byl td.c{white-space:normal}
+  table.byl th:nth-child(1){width:9%}table.byl th:nth-child(2){width:31%}table.byl th:nth-child(3){width:13%}table.byl th:nth-child(4){width:10%}
+  table.byl th:nth-child(5){width:13%}table.byl th:nth-child(6){width:7%}table.byl th:nth-child(7){width:7%}table.byl th:nth-child(8){width:10%}
+  tr.lh td{background:#f6f1e7;border-top:8px solid #fff;padding:7px 8px}tr.lh b{font-size:12px;color:#7A102E;margin-inline-end:10px}tr.lh .s{font-size:10px;color:#5d5c57}tr.lh .mix{float:${ar?"left":"right"};margin-top:3px;width:110px}`;
+  const p1=`<section class="page">${head(sub1)}
+    <div class="lede">${L.lede({scope:filt?L.scopeF:L.scopeAll,prog:P(G.prog),planned:P(G.planned),vtxt:vtxt(V),delayed:N(cnt("delayed")),atRisk:N(cnt("atRisk")),n:N(G.n),
+      worst:worst?esc(tv(worst.k)):"",worstV:worst?vtxt(worst.g.prog-worst.g.planned):"",finish:sc&&sc.finish?monthYear(sc.finish):"",late:late>0.05?num(late,1):""})}</div>
+    <div class="kf"><div><b style="color:#0D4261">${P(G.prog)}</b><span>${esc(L.actual)}</span></div><div><b style="color:#8a7d5f">${P(G.planned)}</b><span>${esc(L.plannedToday)}</span></div>
+      <div><b class="${vc(V)}">${sg(V)}</b><span>${esc(L.variancePts)}</span></div><div><b>${N(cnt("delayed"))}</b><span>${esc(L.delayedN)}</span></div><div><b style="font-size:17px;line-height:1.7">${esc(money(G.budget))}</b><span>${esc(L.budget)}</span></div></div>
+    <div class="stbar">${ORDER.map(s=>{const k=cnt(s);return k?`<i style="width:${k/(G.n||1)*100}%;background:${C[s]}"></i>`:""}).join("")}</div>
+    ${key(ORDER.filter(s=>cnt(s)).map(s=>[C[s],`${stl(s)} ${N(cnt(s))}`]))}
+    ${sc?`<h2>${esc(L.curve)}${L.curveSub&&ar?` <small>${esc(L.curveSub)}</small>`:""}</h2><div class="box">${sc.svg}${key([["#A29475",L.planned],["#0D4261",L.actualDone],["#8A1538",L.forecast]])}
+      <div class="fc"><div>${esc(L.pace)}<b>${num(sc.perMonth,1)} ${esc(L.perMonth)}</b></div><div>${esc(L.planEnd)}<b>${sc.planEnd.getFullYear()}</b></div><div>${esc(L.finish)}<b class="r">${sc.finish?sc.finish.getFullYear():"—"}</b></div></div></div>`:""}
+    <h2>${esc(L.outcomes)} <small>${esc(L.worstFirst)}</small></h2>
+    <table><thead><tr><th>${esc(L.outcome)}</th><th>${esc(L.projectsH)}</th><th>${esc(L.progVsPlan)}</th><th>${esc(L.progress)}</th><th>${esc(L.planned)}</th><th>${esc(L.variance)}</th><th>${esc(L.status)}</th></tr></thead><tbody>
+    ${ocRows.map(x=>`<tr><td><span class="dot" style="background:${OCC[x.n]||"#999"}"></span>${esc(tv(x.k)||"—")}</td><td class="c">${N(x.l.length)}</td><td>${bul(x.g.prog,x.g.planned,120)}</td><td class="n">${P(x.g.prog)}</td><td class="n">${P(x.g.planned)}</td><td class="n ${vc(x.g.prog-x.g.planned)}">${sg(x.g.prog-x.g.planned)}</td><td>${squares(x.l)}</td></tr>`).join("")}</tbody></table></section>`;
+  const p2=`<section class="page">${head(`${t("rpt_"+R.type)} · ${per}`)}
+    <h2>${esc(L.attention)} <small>${esc(L.furthest)}</small></h2>
+    <table><thead><tr><th>${esc(L.code)}</th><th>${esc(L.project)}</th><th>${esc(L.lead)}</th><th>${esc(L.status)}</th><th>${esc(L.progPlan)}</th><th>${esc(L.variance)}</th><th>${esc(L.overdue)}</th></tr></thead><tbody>
+    ${attn.map(x=>`<tr><td class="c">${esc(x.p.code)}</td><td>${esc(pname(x.p))}</td><td>${esc(leadName(x.p.sponsor))}</td><td>${tag(x.s)}</td><td><span class="n">${P(x.m.prog)} / ${P(x.m.planned)}</span> ${bul(x.m.prog,x.m.planned,60)}</td><td class="n r">${sg(x.m.variance)}</td><td class="c">${N(x.od)}</td></tr>`).join("")||`<tr><td colspan="7" class="c">${esc(t("none"))}</td></tr>`}</tbody></table>
+    <h2>${esc(L.byLead)}</h2>
+    <table><thead><tr><th>${esc(L.lead)}</th><th>${esc(L.projectsH)}</th><th>${esc(L.progVsPlan)}</th><th>${esc(L.progress)}</th><th>${esc(L.planned)}</th><th>${esc(L.variance)}</th><th>${esc(L.status)}</th></tr></thead><tbody>
+    ${leads.map(x=>`<tr><td><bdi>${esc(leadName(x.k))}</bdi></td><td class="c">${N(x.l.length)}</td><td>${bul(x.g.prog,x.g.planned,110)}</td><td class="n">${P(x.g.prog)}</td><td class="n">${P(x.g.planned)}</td><td class="n ${vc(x.g.prog-x.g.planned)}">${sg(x.g.prog-x.g.planned)}</td><td>${mix(x.l)}</td></tr>`).join("")}</tbody></table>
+    <h2>${esc(L.needed)}</h2>
+    <div class="ask">${esc(L.pending(pending?N(pending):0))}<br>• ${esc(L.followUp)}<br>• ${esc(L.updates(N(G.sub),N(G.n)))}</div>
+    ${key([["#0D4261",L.actual],["#d8ccb0",L.plannedToday],...ORDER.slice(0,4).map(s=>[C[s],stl(s)])])}</section>`;
+  const p3=`<section class="page">${head(`${t("rpt_"+R.type)} · ${per} · ${L.leadsProjects}`)}
+    <h2>${esc(L.leadsProjects)} <small>${esc(L.leadsSub)}</small></h2>
+    <table class="byl"><thead><tr><th>${esc(L.code)}</th><th>${esc(L.project)}</th><th>${esc(L.pm)}</th><th>${esc(L.status)}</th><th>${esc(L.progPlan)}</th><th>${esc(L.variance)}</th><th>${esc(L.overdueS)}</th><th>${esc(L.end)}</th></tr></thead>
+    ${leads.map(x=>`<tbody><tr class="lh"><td colspan="8"><b><bdi>${esc(leadName(x.k))}</bdi></b><span class="s">${N(x.l.length)} ${esc(L.projectsN)} · ${esc(L.progress)} ${P(x.g.prog)} / ${P(x.g.planned)} · <span class="${vc(x.g.prog-x.g.planned)}">${esc(vtxt(x.g.prog-x.g.planned))}</span> · ${N(x.od)} ${esc(L.overdue)}</span>${mix(x.l)}</td></tr>
+      ${[...x.l].sort((a,b)=>a.m.variance-b.m.variance).map(projRow).join("")}</tbody>`).join("")}</table></section>`;
+  return `<!DOCTYPE html><html lang="${S.lang}" dir="${ar?"rtl":"ltr"}"><head><meta charset="utf-8"><title>${esc(L.title)} – ${esc(per)}</title><style>${css}</style></head><body>${p1}${p2}${p3}</body></html>`;
+}
 
 async function downloadReport(R){R=R||rpRange("monthly",0);await saveFile(`Tamkeen-${R.type}-report-${R.s}_${R.e}${S.lang==="ar"?"-ar":""}.html`,reportHtml(R));}
 
@@ -3517,18 +3603,6 @@ function rpPeriodData(ps,R){const ids=new Set(ps.map(p=>p.id));const sD=parseD(R
   const cls=(S.closures||[]).filter(c=>ids.has(c.projectId));
   const clReq=cls.filter(c=>rpIn(c.requestedAt,R,true)).length,clOk=cls.filter(c=>c.status==="approved"&&rpIn(c.decidedAt,R,true)).length;
   return {R,N,plStart,plEnd,plEndFull,due,done,next,subs,rvOk:reviewed.filter(u=>u.status==="approved").length,rvRet:reviewed.filter(u=>u.status==="returned").length,crSub,crOk:crNpc.filter(c=>c.status==="approved").length,crNo:crNpc.filter(c=>c.status==="rejected").length,clReq,clOk}}
-function rpPeriodHtml(ps,R,P,chip){const D=rpPeriodData(ps,R);const dueDone=D.due.filter(x=>x.s==="done").length;const isE=S.role==="executive";
-  const st=s=>s==="done"?`<span class="st" style="color:#129B82">✓ ${esc(t("ms_done"))}</span>`:s==="overdue"?(isE?`<span class="st" style="color:#9a7614">${esc(t("rpNotDone"))}</span>`:`<span class="st" style="color:#8A1538">■ ${esc(t("ms_overdue"))}</span>`):esc(t("ms_"+s));
-  const rows=(L,lim)=>L.slice(0,lim).map(({p,a,s})=>`<tr><td class="n">${fdate(a.pe)}</td><td class="n">${esc(p.code)}</td><td>${esc(a.t)}</td><td>${st(s)}</td></tr>`).join("")||`<tr><td colspan="4">${esc(t("none"))}</td></tr>`;
-  return `<h2>${esc(t("rpThisPeriod",{p:R.label}))}${R.current?` <span style="font-weight:400;color:#888;font-size:11px">(${esc(t("rpToDate"))})</span>`:""}</h2>
-  <div class="kpis"><div class="k"><small>${esc(t("rpPlanGain"))}</small><b>+${num(Math.max(0,D.plEndFull-D.plStart),1)}</b><small>${esc(t("rpPlanGainSub",{a:P(D.plStart),b:P(D.plEndFull)}))}</small></div>
-   <div class="k"><small>${esc(t("rpDue"))}</small><b>${num(dueDone)} / ${num(D.due.length)}</b><small>${esc(t("rpDueSub"))}</small></div>
-   <div class="k"><small>${esc(t("rpDone"))}</small><b>${num(D.done.length)}</b><small>${esc(t("rpDoneSub"))}</small></div>
-   <div class="k"><small>${esc(t("rpSubs"))}</small><b>${num(D.subs)}</b><small>${esc(t("rpRev",{a:num(D.rvOk),r:num(D.rvRet)}))}</small></div>
-   <div class="k"><small>${esc(t("rpGov"))}</small><b>${num(D.crSub+D.clReq)}</b><small>${esc(t("rpGovSub",{c:num(D.crSub),y:num(D.crOk),n:num(D.crNo),l:num(D.clReq),k:num(D.clOk)}))}</small></div></div>
-  <h2>${esc(t("rpDueTitle",{n:num(D.due.length)}))}</h2><table><thead><tr><th>${esc(t("due"))}</th><th>${esc(t("code"))}</th><th>${esc(t("activity"))}</th><th>${esc(t("status"))}</th></tr></thead><tbody>${rows(D.due,40)}</tbody></table>${D.due.length>40?`<div class="meta">${esc(t("rpMore",{n:num(D.due.length-40)}))}</div>`:""}
-  ${D.done.length?`<h2>${esc(t("rpDoneTitle",{n:num(D.done.length)}))}</h2><table><thead><tr><th>${esc(t("rpDoneOn"))}</th><th>${esc(t("code"))}</th><th>${esc(t("activity"))}</th></tr></thead><tbody>${D.done.slice(0,30).map(({p,a,at})=>`<tr><td class="n">${fdate(String(at).slice(0,10))}</td><td class="n">${esc(p.code)}</td><td>${esc(a.t)}</td></tr>`).join("")}</tbody></table>`:""}
-  <h2>${esc(t("rpNextTitle",{p:D.N.label,n:num(D.next.length)}))}</h2><table><thead><tr><th>${esc(t("due"))}</th><th>${esc(t("code"))}</th><th>${esc(t("activity"))}</th><th>${esc(t("status"))}</th></tr></thead><tbody>${rows(D.next,30)}</tbody></table>`}
 function openReportForm(){const ty=S.rpType||"monthly";
   const draw=()=>{const type=$("#rpType").value;const L=Array.from({length:8},(_,i)=>rpRange(type,i));$("#rpPer").innerHTML=L.map((r,i)=>`<option value="${i}">${esc(r.label)}${i===0?" · "+esc(t("rpCurrent")):""}</option>`).join("")};
   showModal(`<form id="frm" novalidate><div class="m-head"><div><h3>${esc(t("rpFormTitle"))}</h3><div class="psub">${esc(t("rpFormSub"))}</div></div><button type="button" class="x" data-act="close-modal">✕</button></div>
