@@ -25,3 +25,4 @@ Thumbs.db
 copilot/env.*
 !copilot/env.example
 copilot/*.zip
+__pycache__/
