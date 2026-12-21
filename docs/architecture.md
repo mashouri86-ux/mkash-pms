@@ -38,6 +38,7 @@ The dashboard works with these record collections, and each one is stored in the
 | Owner (`Pms:Owners`, or on a test system the first person to sign in) | Everything, plus switching user to preview other roles |
 | PMO (an `access`/`roles` record with role `pmo`) | Everything a project manager can do, on every project, plus users, roles, settings, baselines, cycles and delegations |
 | Project managers and sector leads | Only their own projects or sector (or those delegated to them). The server checks this on every save (`ProjectAccess`, `GovernanceRules`). |
+| KPI editors (`kpiEditor: true` on their `access` record, or listed in `Pms:KpiEditors`) | Every KPI record, except signing off a baseline and target (PMO only) |
 | Executives | Read only |
 
 See [roles.md](roles.md) and the governance rules in [business-rules.md](business-rules.md).

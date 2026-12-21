@@ -196,7 +196,7 @@
     id: async () => (await me()).id,
     me: async () => {
       const m = await me();
-      return { id: m.id, email: m.email, name: m.name };
+      return { id: m.id, email: m.email, name: m.name, kpiEditor: !!m.kpiEditor };
     },
     isOwner: async () => !!(await me()).isOwner,
     canEdit: async () => !!(await me()).canEdit,

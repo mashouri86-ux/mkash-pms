@@ -97,6 +97,11 @@ public static class GovernanceRules
             case "kpis":
                 if (S(neu["signoff"], "status") == "approved" && S(old?["signoff"], "status") != "approved" && Same(S(neu, "enteredBy"), email))
                     return new(403, "The person who entered a KPI's baseline and target can't sign them off.");
+                // KPI editors who are not PMO change values; only the PMO signs off a baseline and target.
+                if (!admin && S(neu["signoff"], "status") == "approved" &&
+                    (!JsonNode.DeepEquals(old?["signoff"], neu["signoff"]) ||
+                     new[] { "baseline", "target", "baseYear", "targetYear" }.Any(k => !JsonNode.DeepEquals(old?[k], neu[k]))))
+                    return new(403, "Only the PMO signs off a KPI's baseline and target. A changed baseline or target goes back for sign-off.");
                 break;
         }
 

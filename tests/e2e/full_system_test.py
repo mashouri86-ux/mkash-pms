@@ -112,7 +112,9 @@ with sync_playwright() as p:
     budget = sum(x.get("budget") or 0 for x in DATA["collections"]["projects"] if not x.get("archived"))
     st = owner.evaluate("[S.projects.length,S.plans.length,S.access.length,S.directory.length,S.changes.length,S.projects.reduce((s,p)=>s+(+p.budget||0),0)]")
     check(f"Dashboard shows {active} active projects", st[0] == active, str(st))
-    check("Dashboard shows every work plan, user, PM and change request", st[1:5] == [len(DATA["collections"][c]) for c in ("plans", "access", "directory", "changes")], str(st))
+    # The server may add people from Pms:KpiEditors to the Users list on start, so users are compared with the server.
+    users = len(api(owner, "/api/docs/access")["docs"])
+    check("Dashboard shows every work plan, user, PM and change request", st[1:5] == [len(DATA["collections"]["plans"]), users, len(DATA["collections"]["directory"]), len(DATA["collections"]["changes"])], f"{st} users on server {users}")
     check(f"Portfolio budget totals QAR {budget:,}", abs(st[5] - budget) < 1, str(st[5]))
 
     # ---------- 3. every page ----------
@@ -329,6 +331,13 @@ with sync_playwright() as p:
     d = dl.value
     html = open(d.path(), encoding="utf-8").read()
     check("Bi-weekly status report downloads with the Tamkeen logo", d.suggested_filename.startswith("Tamkeen-biweekly-report") and "data:image/png;base64" in html, d.suggested_filename)
+    with owner.expect_download() as dl:
+        owner.evaluate("downloadKpiReport(rpRange('monthly',0),'both')")
+    d = dl.value
+    html = open(d.path(), encoding="utf-8").read()
+    pages = html.count('class="page"')
+    check("KPI report (strategic and ministry) downloads with every KPI", d.suggested_filename.startswith("Tamkeen-kpi-report") and "data:image/png;base64" in html
+          and "SD.1.K.1" in html and pages >= 4, f"{d.suggested_filename} pages {pages}")
 
     # ---------- 4g. production readiness ----------
     owner.evaluate("location.hash='#data';render()"); owner.wait_for_timeout(600)
