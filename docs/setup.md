@@ -56,6 +56,7 @@ Health check: `/health` (no sign-in) returns 200 when the server and database ar
 | `Auth:Mode` | `EntraId` | `Development` gives the test sign-in form; the server refuses this outside Development |
 | `AzureAd:*` | — | Entra ID app registration |
 | `Pms:Owners` | `[]` | Emails with owner rights |
+| `Pms:KpiEditors` | Wided | People who may edit every KPI (`{ "Email": …, "Name": … }` or a plain email). Each is added to the Users list on start, as Executive if new, and marked as a KPI editor. The PMO can also tick **Can edit every KPI** for anyone on the Users page |
 | `Dev:FirstUserIsOwner` | `true` | Test systems: the first person to sign in becomes the owner |
 | `Seed:OnStartup` | `false` | Load `database/seed/docs` into an empty database |
 | `Database:MigrateOnStartup` | `true` | Create the tables at start-up (and add new ones to an older database) |

@@ -50,6 +50,7 @@ Only people added to Tamkeen get any data. That means an owner, anyone on the Us
 | Project manager | Their own projects (and any they cover for through a delegation) |
 | Sector lead | Projects in their sector: approvals, risks, closure decisions; can delegate their own approvals |
 | KPI owner | The current value of the KPIs they own |
+| KPI editor (`kpiEditor` on their Users record, or listed in `Pms:KpiEditors`) | Every KPI: yearly values, baseline, current value, target, unit, notes and owner. A changed baseline or target goes back to the head of the PMO for sign-off; a KPI editor who is not PMO can't sign off |
 | Executive | Nothing (read-only) |
 
 Nobody can approve their own submission. See business-rules.md → Governance rules.

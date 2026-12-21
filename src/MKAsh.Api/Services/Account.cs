@@ -10,6 +10,8 @@ namespace MKAsh.Api.Services;
 /// - Owner: listed in Pms:Owners (or, on a test system, the first person to sign in).
 ///   Owners have full rights and the dashboard's switch-user screen.
 /// - PMO: an "access" or "roles" record with role "pmo".
+/// - KPI editor: may change every KPI (yearly values, baseline, current, target). The PMO and owners always can;
+///   anyone else needs "kpiEditor": true on their access record, or to be listed in Pms:KpiEditors.
 /// Everyone else is placed by the dashboard from their "access"/"roles" record.
 /// </summary>
 public class Account(IHttpContextAccessor http, PmsDbContext db, IConfiguration cfg, IHostEnvironment env, IWebHostEnvironment web)
@@ -86,6 +88,31 @@ public class Account(IHttpContextAccessor http, PmsDbContext db, IConfiguration 
         return (_admin = pmo).Value;
     }
 
+    /// <summary>People listed in Pms:KpiEditors (plain emails, or objects with Email and Name).</summary>
+    public static IReadOnlyList<(string Email, string Name)> ConfiguredKpiEditors(IConfiguration cfg) =>
+        cfg.GetSection("Pms:KpiEditors").GetChildren()
+            .Select(c => ((c.Value ?? c["Email"] ?? "").Trim().ToLowerInvariant(), (c["Name"] ?? "").Trim()))
+            .Where(x => x.Item1.Contains('@')).ToList();
+
+    private bool? _kpiEditor;
+
+    /// <summary>May change every KPI: the PMO, owners, Pms:KpiEditors, or an access record with "kpiEditor": true.</summary>
+    public async Task<bool> IsKpiEditorAsync(CancellationToken ct = default)
+    {
+        if (_kpiEditor is { } k) return k;
+        if (await IsAdminAsync(ct)) return (_kpiEditor = true).Value;
+        var email = Email;
+        if (email.Length == 0) return (_kpiEditor = false).Value;
+        if (ConfiguredKpiEditors(cfg).Any(x => x.Email == email)) return (_kpiEditor = true).Value;
+        var recs = await db.Docs.AsNoTracking()
+            .Where(d => !d.Deleted && d.Collection == "access" && d.Json.Contains(email))
+            .Select(d => d.Json).ToListAsync(ct);
+        var on = recs.Select(j => JsonNode.Parse(j)).Any(n =>
+            string.Equals(n?["email"]?.ToString()?.Trim(), email, StringComparison.OrdinalIgnoreCase) &&
+            n?["kpiEditor"] is JsonValue v && v.TryGetValue<bool>(out var b) && b);
+        return (_kpiEditor = on).Value;
+    }
+
     private bool? _registered;
 
     /// <summary>
@@ -99,6 +126,7 @@ public class Account(IHttpContextAccessor http, PmsDbContext db, IConfiguration 
         if (email.Length == 0) return (_registered = false).Value;
         if (await IsOwnerAsync(ct)) return (_registered = true).Value;
         if (Roster().Contains(email)) return (_registered = true).Value;
+        if (ConfiguredKpiEditors(cfg).Any(x => x.Email == email)) return (_registered = true).Value;
         var recs = await db.Docs.AsNoTracking()
             .Where(d => !d.Deleted && (d.Collection == "access" || d.Collection == "roles" || d.Collection == "directory"))
             .Select(d => d.Json).ToListAsync(ct);

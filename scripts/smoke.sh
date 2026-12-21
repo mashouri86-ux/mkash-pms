@@ -91,6 +91,17 @@ check "9. The KPI owner can update its current value" '[ "$(put $pm kpis/K-SMOKE
 check "9. ...but not its target (403)" '[ "$(put $pm kpis/K-SMOKE "{\"target\":20,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 403 ]'
 check "7/9. Whoever entered a baseline can't sign it off (403)" '[ "$(put $owner kpis/K-SMOKE "{\"target\":10,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"owner@example.org\"}}")" = 403 ]'
 check "7/9. Another PMO member can" '[ "$(put $other kpis/K-SMOKE "{\"target\":10,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"someone@example.org\"}}")" = 204 ]'
+kped=$J/kped.txt; kped2=$J/kped2.txt; signin wyhmed@msdf.gov.qa $kped
+check "KPI editor from the settings (Wided) is registered and can edit KPIs" '[ "$(as $kped $BASE/api/me | jq -r .registered)" = true ] && [ "$(as $kped $BASE/api/me | jq -r .kpiEditor)" = true ]'
+check "...and is on the Users list, marked as a KPI editor" '[ "$(as $owner $BASE/api/docs/access | jq "[.docs[].data | select(.email==\"wyhmed@msdf.gov.qa\" and .kpiEditor==true)] | length")" = 1 ]'
+check "A KPI editor can change a KPI's target and yearly values" '[ "$(put $kped kpis/K-SMOKE "{\"target\":12,\"current\":2,\"history\":{\"2024\":1.5},\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"wyhmed@msdf.gov.qa\",\"signoff\":{\"status\":\"pending\"}}")" = 204 ]'
+check "...but only the PMO signs off a baseline and target (403)" '[ "$(put $kped kpis/K-SMOKE "{\"target\":12,\"current\":2,\"history\":{\"2024\":1.5},\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"wyhmed@msdf.gov.qa\"}}")" = 403 ]'
+check "...and can't delete a KPI record (403)" '[ "$(code $kped -X DELETE $BASE/api/docs/kpis/K-SMOKE)" = 403 ]'
+put $owner access/a-kped2 '{"email":"kped2@example.org","name":"KPI editor 2","role":"executive"}' >/dev/null
+signin kped2@example.org $kped2
+check "An executive without the KPI editor tick can't change a target (403)" '[ "$(put $kped2 kpis/K-SMOKE "{\"target\":13,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 403 ]'
+put $owner access/a-kped2 '{"email":"kped2@example.org","name":"KPI editor 2","role":"executive","kpiEditor":true}' >/dev/null
+check "...and can once the PMO ticks Can edit every KPI on the Users page" '[ "$(put $kped2 kpis/K-SMOKE "{\"target\":13,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 204 ]'
 check "Deleting a risk is reported to other screens" '[ "$(code $other -X DELETE $BASE/api/docs/risks/r-smoke)" = 204 ] && [ "$(as $owner "$BASE/api/sync?since=$T0" | jq -r "[.changes[] | select(.id==\"r-smoke\")][-1].deleted")" = true ]'
 
 # ---------------- production readiness ----------------

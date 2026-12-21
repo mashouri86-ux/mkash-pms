@@ -40,6 +40,7 @@ Variance = progress − planned.
 - Closed and completed projects count as 100%.
 - Status uses the same bands. It is Completed when every linked project is done.
 - Achievement = (current − baseline) ÷ (target − baseline), shown when the values exist.
+- **KPI editors** (Dec 2026) can change every KPI: yearly values, baseline, current value and target. The PMO and owners always can; anyone else needs **Can edit every KPI** ticked on the Users page or to be listed in `Pms:KpiEditors` (Wided, `wyhmed@msdf.gov.qa`). A changed baseline or target goes back to the head of the PMO for sign-off, and only the PMO signs off.
 
 ## Update cycle and reports
 - Managers update **bi-weekly** by default. Cycles run Sunday to the second Saturday, counted from Sunday 5 January 2025. The PMO can switch to monthly or quarterly.
@@ -96,3 +97,9 @@ The downloadable status report (Leadership → report; bi-weekly, monthly, quart
 - **Page 2:** the 8 projects furthest behind plan, results by national lead, and what is needed from leadership (items waiting for a decision, recovery plans, periodic updates).
 - **Then:** each national lead's projects, leads furthest behind plan first and projects furthest behind within each lead; projects with no national lead come last.
 It prints on A4 with page numbers; open the downloaded file in a browser and print to PDF.
+
+## KPI report
+The report form also offers a KPI report (Dec 2026), also from the KPIs page: strategic and ministry KPIs together, or one set only. It covers the KPIs the reader can see; project filters don't apply.
+- **Page 1:** a paragraph per KPI set (delivery of linked projects against plan, on track and needing attention, baselines and targets set and signed off, KPIs whose latest value is moving away from target), five key figures, the KPI status mix, a summary by KPI set and the sector outcomes, furthest behind plan first.
+- **Page 2:** up to 12 KPIs needing attention (latest value moving away from target first, then linked projects furthest behind plan), and data completeness (no baseline or target, awaiting sign-off, no actual values, no data owner, quarterly update due, not linked to projects).
+- **Then:** every KPI by set and sector outcome: baseline, latest actual value (from the yearly values or the current value) with its year, target, progress toward target = (latest − baseline) ÷ (target − baseline), delivery of linked projects, status and sign-off.

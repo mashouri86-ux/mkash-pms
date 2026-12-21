@@ -58,6 +58,7 @@ Environment variables use a double underscore for each level (`AzureAd__TenantId
 | `AzureAd__ClientId` | the application ID | From step 2 |
 | `AzureAd__ClientSecret` | the secret | From step 2; store as a secret |
 | `Pms__Owners__0` | `head.pmo@msdf.gov.qa` | The owner (head of the PMO). Add `Pms__Owners__1` and so on for more |
+| `Pms__KpiEditors__0__Email` | `wyhmed@msdf.gov.qa` | Optional: people who edit every KPI. Added to the Users list on start (as Executive if new). `appsettings.json` already lists Wided; add `__1__Email` and so on for more |
 | `Hosting__BehindProxy` | `true` / `false` | `true` when HTTPS ends at a gateway, load balancer or App Service front end. Only when the server can't be reached directly |
 | `Hosting__AllowedForwardedHosts__0` | `tamkeen.msdf.gov.qa` | Optional with `BehindProxy`: accept only this address from the gateway |
 | `Hosting__HttpsRedirection` | `true` | Default `true`. Set `false` only if the gateway already redirects to HTTPS |

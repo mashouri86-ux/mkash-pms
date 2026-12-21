@@ -46,4 +46,48 @@ public class Seeder(PmsDbContext db, ILogger<Seeder> log)
         await db.SaveChangesAsync(ct);
         log.LogInformation("Seeded {Count} records from {Dir}.", n, dir);
     }
+
+    /// <summary>
+    /// Pms:KpiEditors: make sure each listed person is on the Users list (as an executive, if they are new)
+    /// and marked as able to edit every KPI. Runs on every start; the setting is the source of truth.
+    /// </summary>
+    public static async Task EnsureKpiEditorsAsync(PmsDbContext db, IReadOnlyList<(string Email, string Name)> editors, ILogger log, CancellationToken ct = default)
+    {
+        if (editors.Count == 0) return;
+        var now = DateTime.UtcNow;
+        var access = await db.Docs.Where(d => d.Collection == "access" && !d.Deleted).ToListAsync(ct);
+        var changed = 0;
+        foreach (var (email, name) in editors)
+        {
+            var doc = access.FirstOrDefault(d => string.Equals(JsonNode.Parse(d.Json)?["email"]?.ToString()?.Trim(), email, StringComparison.OrdinalIgnoreCase));
+            JsonObject o;
+            string? oldJson = null;
+            if (doc is null)
+            {
+                var id = "a-kpi-" + new string(email.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_').ToArray());
+                doc = await db.Docs.FirstOrDefaultAsync(d => d.Collection == "access" && d.Id == id, ct);
+                if (doc is null) db.Docs.Add(doc = new Doc { Collection = "access", Id = id });
+                else oldJson = doc.Deleted ? null : doc.Json;
+                o = new JsonObject { ["id"] = id, ["email"] = email, ["name"] = name.Length > 0 ? name : email, ["role"] = "executive", ["kpiEditor"] = true, ["by"] = "setup", ["updatedAt"] = now.ToString("o") };
+            }
+            else
+            {
+                o = JsonNode.Parse(doc.Json) as JsonObject ?? new JsonObject();
+                if (o["kpiEditor"] is JsonValue v && v.TryGetValue<bool>(out var b) && b) continue;
+                oldJson = doc.Json;
+                o["kpiEditor"] = true;
+                o["updatedAt"] = now.ToString("o");
+            }
+            doc.Json = o.ToJsonString();
+            doc.Deleted = false;
+            doc.Version = Math.Max(now.Ticks, doc.Version + 1);
+            doc.UpdatedAt = now;
+            doc.UpdatedBy = "setup";
+            db.History.Add(MKAsh.Api.Services.ChangeHistory.Entry("access", doc.Id, oldJson is null ? "create" : "update", oldJson, doc.Json, "setup", now));
+            changed++;
+        }
+        if (changed == 0) return;
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Pms:KpiEditors: {Count} person(s) added or marked as KPI editors.", changed);
+    }
 }
