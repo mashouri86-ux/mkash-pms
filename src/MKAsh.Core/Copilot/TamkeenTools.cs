@@ -537,7 +537,7 @@ public static class TamkeenTools
         {
             var id = S(k, "id");
             if (outcome is not null && S(k, "outcome") != outcome.Trim()) continue;
-            if (q is not null && !Has(id, q) && !Has(S(k, "name"), q)) continue;
+            if (q is not null && !Has(id, q) && !Has(S(k, "code"), q) && !Has(S(k, "name"), q)) continue;
             var links = new List<(Proj P, int W)>();
             if (k["links"] is JsonArray la)
                 foreach (var l in la.OfType<JsonArray>())
@@ -551,6 +551,7 @@ public static class TamkeenTools
             var node = new JsonObject
             {
                 ["code"] = id,
+                ["ministryCode"] = S(k, "code").Length > 0 ? S(k, "code") : null,
                 ["name"] = S(k, "name"),
                 ["outcome"] = S(k, "outcome"),
                 ["linkedProjects"] = d.LinkedProjects,
@@ -565,6 +566,9 @@ public static class TamkeenTools
                 ["target"] = Nn(doc, "target") ?? Nn(k, "target"),
                 ["targetYear"] = S(doc, "targetYear"),
                 ["current"] = Nn(doc, "current"),
+                ["currentYear"] = S(doc, "curYear"),
+                ["dataAvailability"] = S(k, "data") switch { "ok" => "available", "partial" => "partial", "none" => "not available yet", _ => null },
+                ["proposed"] = k["proposed"] is JsonValue pv && pv.TryGetValue<bool>(out var pb) && pb ? true : null,
                 ["higherIsBetter"] = S(doc, "better") switch { "up" => true, "down" => false, _ => (bool?)null },
                 ["signedOff"] = doc?["signoff"] is JsonObject so && S(so, "status") == "approved",
             };

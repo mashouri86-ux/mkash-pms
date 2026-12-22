@@ -231,7 +231,9 @@ using (var scope = app.Services.CreateScope())
     if (cfg.GetValue("Seed:OnStartup", false))
     {
         var dir = cfg["Seed:Directory"] ?? Path.Combine(app.Environment.ContentRootPath, "..", "..", "database", "seed", "docs");
-        await scope.ServiceProvider.GetRequiredService<Seeder>().SeedAsync(dir);
+        var seeder = scope.ServiceProvider.GetRequiredService<Seeder>();
+        await seeder.SeedAsync(dir);
+        await seeder.UpdateKpisAsync(dir);
     }
     await Seeder.EnsureKpiEditorsAsync(db, Account.ConfiguredKpiEditors(cfg), app.Logger);
 }
