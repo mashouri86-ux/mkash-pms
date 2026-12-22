@@ -62,6 +62,19 @@ public static class GovernanceRules
         return JsonNode.DeepEquals(a, b);
     }
 
+    /// <summary>
+    /// A sector lead may record and update decisions on projects in their own sector (before and after the change).
+    /// Deleting a decision stays with the PMO.
+    /// </summary>
+    public static async Task<bool> IsLeadSectorDecisionAsync(JsonObject? old, JsonObject neu, ProjectAccess access, CancellationToken ct)
+    {
+        var scope = await access.GetAsync(ct);
+        if (scope.LeadProjects.Count == 0) return false;
+        var pid = S(neu, "projectId");
+        if (pid.Length == 0 || !scope.LeadProjects.Contains(pid)) return false;
+        return old is null || scope.LeadProjects.Contains(S(old, "projectId"));
+    }
+
     public static async Task<Refusal?> CheckPutAsync(string collection, string id, JsonObject neu, JsonObject? old,
         string email, bool admin, ProjectAccess access, PmsDbContext db, CancellationToken ct)
     {

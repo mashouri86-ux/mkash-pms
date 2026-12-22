@@ -107,7 +107,7 @@ The report form also offers a KPI report (Dec 2026), also from the KPIs page: st
 ## Decisions, meetings and minutes (Dec 2026)
 - **Decisions** record each direction from Her Excellency, the steering committee or a PMO review: the meeting, project (optional), type, the decision itself, who it is assigned to, the due date and a follow-up officer.
 - A decision that needs a change request links to it; its stage then follows the change request: recorded → change request raised → approved by the NPC → reflected in Nafeth (ticked by the PMO; Tamkeen has no connection to Nafeth) → done.
-- Only the PMO records, edits, closes or deletes decisions and meetings. The person a decision is assigned to may add their own update and mark it "done on my side"; the PMO confirms and closes it. The server enforces this.
+- The PMO records, edits, closes or deletes decisions on any project, and records meetings. **Sector leads** record, edit and close decisions on projects in their own sector (including sector meetings), but can't delete them or record meetings. The person a decision is assigned to may add their own update and mark it "done on my side"; whoever recorded it confirms and closes it. The server enforces all of this.
 - A decision is **overdue** when its due date has passed and it is not done or cancelled.
 - Everyone sees the decisions on projects they can see, and those assigned to them; the PMO and executives see all.
 - **Meetings** hold the date, type, title, place, attendees and a summary. **Minutes** (A4, Arabic or English) list the meeting's decisions and the follow-up of open decisions from earlier meetings, with "prepared by" and "approved by" lines.

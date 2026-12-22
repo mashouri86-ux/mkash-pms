@@ -114,6 +114,14 @@ check "A sector lead can raise an issue in their sector" '[ "$(put $lead issues/
 check "Only the PMO escalates an issue to the steering committee (PM 403, PMO 204)" '[ "$(put $pm issues/i-1 "{\"no\":1,\"projectId\":\"$P1\",\"title\":\"Data late\",\"urgency\":\"high\",\"status\":\"open\",\"raisedAt\":\"2026-12-01\",\"steering\":true}")" = 403 ] && [ "$(put $owner issues/i-1 "{\"no\":1,\"projectId\":\"$P1\",\"title\":\"Data late\",\"urgency\":\"high\",\"status\":\"open\",\"raisedAt\":\"2026-12-01\",\"steering\":true}")" = 204 ]'
 check "The project manager can still resolve it" '[ "$(put $pm issues/i-1 "{\"no\":1,\"projectId\":\"$P1\",\"title\":\"Data late\",\"urgency\":\"high\",\"status\":\"resolved\",\"raisedAt\":\"2026-12-01\",\"steering\":true,\"resolutionNote\":\"Extract shared\"}")" = 204 ]'
 check "Only the PMO deletes a decision (PM 403)" '[ "$(code $pm -X DELETE $BASE/api/docs/decisions/d-1)" = 403 ]'
+check "A sector lead can record a decision on a project in their sector" '[ "$(put $lead decisions/d-ld1 "{\"no\":5,\"source\":\"sector\",\"date\":\"2027-01-10\",\"projectId\":\"$P1\",\"text\":\"Sector direction\",\"status\":\"open\"}")" = 204 ]'
+check "...and update or close it" '[ "$(put $lead decisions/d-ld1 "{\"no\":5,\"source\":\"sector\",\"date\":\"2027-01-10\",\"projectId\":\"$P1\",\"text\":\"Sector direction\",\"status\":\"done\"}")" = 204 ]'
+check "...but not on a project in another sector (403)" '[ "$(put $lead decisions/d-ld2 "{\"no\":6,\"source\":\"sector\",\"projectId\":\"$P2\",\"text\":\"Other sector\",\"status\":\"open\"}")" = 403 ]'
+check "...or without a project (403)" '[ "$(put $lead decisions/d-ld3 "{\"no\":7,\"source\":\"sector\",\"text\":\"No project\",\"status\":\"open\"}")" = 403 ]'
+check "...or move a PMO decision out of their sector (403)" '[ "$(put $lead decisions/d-ld1 "{\"no\":5,\"source\":\"sector\",\"projectId\":\"$P2\",\"text\":\"Sector direction\",\"status\":\"done\"}")" = 403 ]'
+check "...and only the PMO deletes it (403)" '[ "$(code $lead -X DELETE $BASE/api/docs/decisions/d-ld1)" = 403 ]'
+check "A sector lead can't record a meeting (403)" '[ "$(put $lead meetings/mt-ld "{\"type\":\"sector\",\"date\":\"2027-01-10\"}")" = 403 ]'
+
 
 check "Deleting a risk is reported to other screens" '[ "$(code $other -X DELETE $BASE/api/docs/risks/r-smoke)" = 204 ] && [ "$(as $owner "$BASE/api/sync?since=$T0" | jq -r "[.changes[] | select(.id==\"r-smoke\")][-1].deleted")" = true ]'
 

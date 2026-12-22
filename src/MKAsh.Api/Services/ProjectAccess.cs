@@ -13,7 +13,11 @@ namespace MKAsh.Api.Services;
 /// </summary>
 public class ProjectAccess(PmsDbContext db, Account me, IWebHostEnvironment web)
 {
-    public sealed record Scope(bool Admin, HashSet<string> Projects, bool IsLead);
+    public sealed record Scope(bool Admin, HashSet<string> Projects, bool IsLead)
+    {
+        /// <summary>Projects in the sectors this person leads (or covers as a lead during leave).</summary>
+        public HashSet<string> LeadProjects { get; init; } = new(StringComparer.Ordinal);
+    }
 
     private static Dictionary<string, string[]>? _roster; // roster name -> emails
     private static readonly object RosterLock = new();
@@ -36,6 +40,7 @@ public class ProjectAccess(PmsDbContext db, Account me, IWebHostEnvironment web)
         var docs = rows.Select(r => (r.Collection, r.Id, Node: JsonNode.Parse(r.Json) as JsonObject)).Where(x => x.Node is not null).ToList();
         var projects = docs.Where(x => x.Collection == "projects").ToList();
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        var leadIds = new HashSet<string>(StringComparer.Ordinal);
 
         // Project manager: my name(s), matched against each project's manager
         var names = docs.Where(x => x.Collection == "directory" && Me(S(x.Node!, "email"))).Select(x => S(x.Node!, "name")).Where(n => n.Length > 0).ToList();
@@ -70,9 +75,9 @@ public class ProjectAccess(PmsDbContext db, Account me, IWebHostEnvironment web)
             foreach (var p in projects)
             {
                 var sp = S(p.Node!, "sponsor");
-                if (sp.Length > 0 && leads.Any(l => Names.Match(sp, l) || sp.Trim() == l.Trim())) ids.Add(p.Id);
+                if (sp.Length > 0 && leads.Any(l => Names.Match(sp, l) || sp.Trim() == l.Trim())) { ids.Add(p.Id); leadIds.Add(p.Id); }
             }
-        return _scope = new Scope(false, ids, isLead);
+        return _scope = new Scope(false, ids, isLead) { LeadProjects = leadIds };
     }
 
     public async Task<bool> CanWriteAsync(string? projectId, CancellationToken ct = default)

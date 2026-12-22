@@ -52,6 +52,7 @@ Only people added to Tamkeen get any data. That means an owner, anyone on the Us
 | KPI owner | The current value of the KPIs they own |
 | Decision owner (the person a decision is assigned to) | Their own update on that decision, and "done on my side"; the PMO records, edits and closes decisions and meetings |
 | Project manager, sector lead | Issues on the projects they manage or lead; only the PMO escalates an issue to the steering committee |
+| Sector lead | Decisions on projects in their own sector (record, edit, close; not delete); meetings stay with the PMO |
 | KPI editor (`kpiEditor` on their Users record, or listed in `Pms:KpiEditors`) | Every KPI: yearly values, baseline, current value, target, unit, notes and owner. A changed baseline or target goes back to the head of the PMO for sign-off; a KPI editor who is not PMO can't sign off |
 | Executive | Nothing (read-only) |
 
