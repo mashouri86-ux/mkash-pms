@@ -102,6 +102,19 @@ signin kped2@example.org $kped2
 check "An executive without the KPI editor tick can't change a target (403)" '[ "$(put $kped2 kpis/K-SMOKE "{\"target\":13,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 403 ]'
 put $owner access/a-kped2 '{"email":"kped2@example.org","name":"KPI editor 2","role":"executive","kpiEditor":true}' >/dev/null
 check "...and can once the PMO ticks Can edit every KPI on the Users page" '[ "$(put $kped2 kpis/K-SMOKE "{\"target\":13,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 204 ]'
+# ---------------- decisions, meetings and issues (Dec 2026) ----------------
+check "Only the PMO records a meeting (PM 403, PMO 204)" '[ "$(put $pm meetings/mt-1 "{\"type\":\"he\",\"date\":\"2027-01-28\"}")" = 403 ] && [ "$(put $owner meetings/mt-1 "{\"type\":\"he\",\"date\":\"2027-01-28\",\"title\":\"Smoke\"}")" = 204 ]'
+check "Only the PMO records a decision (PM 403, PMO 204)" '[ "$(put $pm decisions/d-1 "{\"no\":1,\"meetingId\":\"mt-1\",\"text\":\"x\",\"assignedEmail\":\"pm@example.org\",\"status\":\"open\"}")" = 403 ] && [ "$(put $owner decisions/d-1 "{\"no\":1,\"meetingId\":\"mt-1\",\"projectId\":\"$P1\",\"text\":\"Share the design\",\"assignedEmail\":\"pm@example.org\",\"status\":\"open\"}")" = 204 ]'
+check "The person a decision is assigned to can add their update" '[ "$(put $pm decisions/d-1 "{\"no\":1,\"meetingId\":\"mt-1\",\"projectId\":\"$P1\",\"text\":\"Share the design\",\"assignedEmail\":\"pm@example.org\",\"status\":\"open\",\"ownerNote\":\"Sent to PSA\",\"ownerDone\":true}")" = 204 ]'
+check "...but can't change or close the decision itself (403)" '[ "$(put $pm decisions/d-1 "{\"no\":1,\"meetingId\":\"mt-1\",\"projectId\":\"$P1\",\"text\":\"Share the design\",\"assignedEmail\":\"pm@example.org\",\"status\":\"done\",\"ownerNote\":\"Sent to PSA\",\"ownerDone\":true}")" = 403 ]'
+check "Someone else can't add an update to it (403)" '[ "$(put $lead decisions/d-1 "{\"no\":1,\"meetingId\":\"mt-1\",\"projectId\":\"$P1\",\"text\":\"Share the design\",\"assignedEmail\":\"pm@example.org\",\"status\":\"open\",\"ownerNote\":\"Not mine\"}")" = 403 ]'
+check "A project manager can raise an issue on their project" '[ "$(put $pm issues/i-1 "{\"no\":1,\"projectId\":\"$P1\",\"title\":\"Data late\",\"urgency\":\"high\",\"status\":\"open\",\"raisedAt\":\"2026-12-01\"}")" = 204 ]'
+check "...but not on someone else's project (403)" '[ "$(put $pm issues/i-2 "{\"no\":2,\"projectId\":\"$P2\",\"title\":\"Not mine\",\"urgency\":\"low\",\"status\":\"open\"}")" = 403 ]'
+check "A sector lead can raise an issue in their sector" '[ "$(put $lead issues/i-3 "{\"no\":3,\"projectId\":\"$P1\",\"title\":\"Lead issue\",\"urgency\":\"medium\",\"status\":\"open\"}")" = 204 ]'
+check "Only the PMO escalates an issue to the steering committee (PM 403, PMO 204)" '[ "$(put $pm issues/i-1 "{\"no\":1,\"projectId\":\"$P1\",\"title\":\"Data late\",\"urgency\":\"high\",\"status\":\"open\",\"raisedAt\":\"2026-12-01\",\"steering\":true}")" = 403 ] && [ "$(put $owner issues/i-1 "{\"no\":1,\"projectId\":\"$P1\",\"title\":\"Data late\",\"urgency\":\"high\",\"status\":\"open\",\"raisedAt\":\"2026-12-01\",\"steering\":true}")" = 204 ]'
+check "The project manager can still resolve it" '[ "$(put $pm issues/i-1 "{\"no\":1,\"projectId\":\"$P1\",\"title\":\"Data late\",\"urgency\":\"high\",\"status\":\"resolved\",\"raisedAt\":\"2026-12-01\",\"steering\":true,\"resolutionNote\":\"Extract shared\"}")" = 204 ]'
+check "Only the PMO deletes a decision (PM 403)" '[ "$(code $pm -X DELETE $BASE/api/docs/decisions/d-1)" = 403 ]'
+
 check "Deleting a risk is reported to other screens" '[ "$(code $other -X DELETE $BASE/api/docs/risks/r-smoke)" = 204 ] && [ "$(as $owner "$BASE/api/sync?since=$T0" | jq -r "[.changes[] | select(.id==\"r-smoke\")][-1].deleted")" = true ]'
 
 # ---------------- production readiness ----------------

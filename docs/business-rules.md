@@ -103,3 +103,24 @@ The report form also offers a KPI report (Dec 2026), also from the KPIs page: st
 - **Page 1:** a paragraph per KPI set (delivery of linked projects against plan, on track and needing attention, baselines and targets set and signed off, KPIs whose latest value is moving away from target), five key figures, the KPI status mix, a summary by KPI set and the sector outcomes, furthest behind plan first.
 - **Page 2:** up to 12 KPIs needing attention (latest value moving away from target first, then linked projects furthest behind plan), and data completeness (no baseline or target, awaiting sign-off, no actual values, no data owner, quarterly update due, not linked to projects).
 - **Then:** every KPI by set and sector outcome: baseline, latest actual value (from the yearly values or the current value) with its year, target, progress toward target = (latest − baseline) ÷ (target − baseline), delivery of linked projects, status and sign-off.
+
+## Decisions, meetings and minutes (Dec 2026)
+- **Decisions** record each direction from Her Excellency, the steering committee or a PMO review: the meeting, project (optional), type, the decision itself, who it is assigned to, the due date and a follow-up officer.
+- A decision that needs a change request links to it; its stage then follows the change request: recorded → change request raised → approved by the NPC → reflected in Nafeth (ticked by the PMO; Tamkeen has no connection to Nafeth) → done.
+- Only the PMO records, edits, closes or deletes decisions and meetings. The person a decision is assigned to may add their own update and mark it "done on my side"; the PMO confirms and closes it. The server enforces this.
+- A decision is **overdue** when its due date has passed and it is not done or cancelled.
+- Everyone sees the decisions on projects they can see, and those assigned to them; the PMO and executives see all.
+- **Meetings** hold the date, type, title, place, attendees and a summary. **Minutes** (A4, Arabic or English) list the meeting's decisions and the follow-up of open decisions from earlier meetings, with "prepared by" and "approved by" lines.
+
+## Issue register (Dec 2026)
+- An **issue** is a problem already blocking a project (a risk is one that might happen). Project managers raise issues on their projects, sector leads in their sector, the PMO on any project.
+- Issues escalate automatically by **urgency**, counted in working days (Sunday to Thursday) from the date raised while the issue is open:
+
+| Urgency | To the sector lead after | To the head of the PMO after |
+|---|---|---|
+| High | 2 working days | 5 working days |
+| Medium | 3 working days | 6 working days |
+| Low | 5 working days | 10 working days |
+
+- Only the PMO escalates an issue further, to the steering committee (enforced by the server), or records it as a decision.
+- Resolving an issue needs a note on how it was resolved.

@@ -80,7 +80,8 @@ public class DocsController(PmsDbContext db, Account me, ProjectAccess access) :
         var old = doc is { Deleted: false } ? JsonNode.Parse(doc.Json) as JsonObject : null;
         var admin = await me.IsAdminAsync(ct);
         if (DocsRules.AdminOnly.Contains(collection) && !admin &&
-            !(collection == "kpis" && (GovernanceRules.IsKpiOwnerValueUpdate(old, neu, me.Email) || await me.IsKpiEditorAsync(ct))))
+            !(collection == "kpis" && (GovernanceRules.IsKpiOwnerValueUpdate(old, neu, me.Email) || await me.IsKpiEditorAsync(ct))) &&
+            !(collection == "decisions" && GovernanceRules.IsDecisionOwnerUpdate(old, neu, me.Email)))
             return StatusCode(403, new { error = "Only the PMO can change this." });
         var refusal = await GovernanceRules.CheckPutAsync(collection, id, neu, old, me.Email, admin, access, db, ct);
         if (refusal is not null) return StatusCode(refusal.Status, new { error = refusal.Error });

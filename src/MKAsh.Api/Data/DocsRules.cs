@@ -8,12 +8,14 @@ public static class DocsRules
         "projects", "risks", "milestones", "plans", "evidence", "roles", "updates",
         "changes", "kpis", "closures", "directory", "settings", "access",
         "delegations", "cycles", "recovery",
+        "decisions", "meetings", "issues",
     };
 
     /// <summary>Same as the dashboard's rules: user lists, roles, settings and KPI values are PMO-only.</summary>
     public static readonly HashSet<string> AdminOnly = new(StringComparer.Ordinal)
     {
         "roles", "settings", "directory", "access", "kpis", "cycles",
+        "decisions", "meetings",
     };
 
     /// <summary>Largest JSON accepted for one record (a work plan can be a few hundred KB).</summary>

@@ -339,6 +339,23 @@ with sync_playwright() as p:
     check("KPI report (strategic and ministry) downloads with every KPI", d.suggested_filename.startswith("Tamkeen-kpi-report") and "data:image/png;base64" in html
           and "SD.1.K.1" in html and pages >= 4, f"{d.suggested_filename} pages {pages}")
 
+    # decisions, meetings and minutes; issue register (Dec 2026)
+    owner.evaluate("""async()=>{const p=S.projects.find(x=>x.code==='1.1.1');
+      await putDoc('meetings',{id:'mt-e2e',no:1,type:'he',date:'2027-01-28',title:'E2E review',attendees:'PMO'});
+      await putDoc('decisions',{id:'d-e2e',no:1,meetingId:'mt-e2e',source:'he',date:'2027-01-28',projectId:p.id,text:'E2E direction',status:'open',needsCr:true});
+      await putDoc('issues',{id:'i-e2e',no:1,projectId:p.id,title:'E2E issue',urgency:'high',type:'data',status:'open',raisedAt:'2026-12-01'});}""")
+    owner.wait_for_timeout(1500)
+    owner.evaluate("location.hash='#decisions'"); owner.wait_for_timeout(1200)
+    check("Decisions page lists the decision with its meeting", "E2E direction" in owner.inner_text("#view"))
+    with owner.expect_download() as dl:
+        owner.evaluate("downloadMinutes('mt-e2e')")
+    d = dl.value
+    html = open(d.path(), encoding="utf-8").read()
+    check("Meeting minutes download with the meeting's decisions", d.suggested_filename.startswith("Tamkeen-minutes-") and "E2E direction" in html and "data:image/png;base64" in html, d.suggested_filename)
+    owner.evaluate("location.hash='#issues'"); owner.wait_for_timeout(1200)
+    lvl = owner.evaluate("issLevel(S.issues.find(i=>i.id==='i-e2e'))")
+    check("Issue register shows the issue, escalated by urgency to the head of the PMO", "E2E issue" in owner.inner_text("#view") and lvl == 2, str(lvl))
+
     # ---------- 4g. production readiness ----------
     owner.evaluate("location.hash='#data';render()"); owner.wait_for_timeout(600)
     check("PMO sees the system tools (full backup, change history) on the Data page",
