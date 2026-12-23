@@ -2066,7 +2066,7 @@ function openRecForm(pid){const p=projById(pid);const r=recOf(pid)||{};const c=c
     if(!a||!d){$("#frmErr").textContent=t("recReq");return}
     const doc={id:pid,projectId:pid,cycle:c.period,actions:a,recoverBy:d,support:String(fd.get("support")||"").trim(),status:"submitted",by:ME(),at:nowIso(),history:[...(r.history||[]),{at:nowIso(),by:ME(),action:"submit"}]};
     try{await putDoc("recovery",doc);closeModal();toast(t("recSent"))}catch(err){}})}
-async function recDecide(id,ok,note){const r=(S.recovery||[]).find(x=>x.id===id);if(!r||!isAdmin()||sameP(r.by,ME()))return;
+async function recDecide(id,ok,note){const r=(S.recovery||[]).find(x=>x.id===id);if(!r||!isAdmin()||selfBlock(r.by))return;
   const doc={...r,status:ok?"accepted":"returned",reviewedBy:ME(),reviewedAt:nowIso(),history:[...(r.history||[]),{at:nowIso(),by:ME(),action:ok?"accept":"return",note:note||""}]};if(!ok)doc.reviewNote=String(note||"").slice(0,1000);
   try{await putDoc("recovery",doc);toast(t(ok?"apDoneOk":"apDoneRet"))}catch(e){}}
 function drawerOverview(p,m,acts){
@@ -3087,7 +3087,10 @@ function logOther(coll,obj,isDel){if(!LOG_KIND[coll]||S.role!=="pm")return;
 const GOV_DEF={slaLead:5,slaPmo:3,escalate:10,cutoff:2,headPmo:""};
 const gov=()=>({...GOV_DEF,...((S.settings||[]).find(x=>x.id==="governance")||{})});
 const sameP=(a,b)=>!!a&&!!b&&String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
-const isHeadPmo=()=>{const h=gov().headPmo;return h?sameP(h,ME()):!!(S.isOwner&&!S.ownerTest)};
+/* The system owner has full authority (Dec 2026): every approval and sign-off, including on items they submitted themselves. Not while testing as another user. */
+const ownerFull=()=>!!(S.isOwner&&!S.ownerTest);
+const selfBlock=by=>sameP(by,ME())&&!ownerFull();
+const isHeadPmo=()=>{const h=gov().headPmo;return ownerFull()||(h?sameP(h,ME()):false)};
 /* working days: Sunday to Thursday */
 function wdays(from,to){const a=parseD(String(from||"").slice(0,10));if(!a)return 0;const b=to||TODAY;let n=0;const d=new Date(a);while(d<b){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==5&&w!==6)n++}return n}
 const dlgActive=d=>!!d&&!d.cancelled&&String(d.start||"")<=isoToday()&&isoToday()<=String(d.end||"");
@@ -3134,7 +3137,7 @@ async function publishCycle(){if(!isAdmin())return;const R=curCycle(),per=curPer
 function escIds(){const C=cycSorted().slice(0,2);if(C.length<2)return new Set();const red=c=>new Set((c.projects||[]).filter(x=>x.status==="delayed").map(x=>x.id));const a=red(C[0]),b=red(C[1]);return new Set([...a].filter(x=>b.has(x)))}
 const recOf=pid=>(S.recovery||[]).find(r=>r.projectId===pid);
 function recState(pid){const r=recOf(pid),c=cycSorted()[0];if(!r||!c||r.cycle!==c.period)return "missing";return r.status}
-function canApprove(u){const p=projById(u.projectId);if(!p||!S.canWrite)return false;if(sameP(u.by,ME()))return false;return S.role==="pmo"||leadOK(p)}
+function canApprove(u){const p=projById(u.projectId);if(!p||!S.canWrite)return false;if(selfBlock(u.by))return false;return S.role==="pmo"||leadOK(p)||ownerFull()}
 function apScope(){return S.updates.filter(u=>{const p=projById(u.projectId);if(!p)return false;
   if(S.role==="pmo"||S.role==="executive"||leadOK(p)||(S.dlgPm&&S.dlgPm.has(p.id)))return true;if(S.role==="lead")return leadMatch(p,S.leadName);if(S.role==="pm")return S.myProjects.has(p.id);return false})}
 function myReturned(){const sc=apScope();return sc.filter(u=>u.status==="returned"&&!sc.some(v=>v.projectId===u.projectId&&String(v.at)>String(u.reviewedAt||u.at)))}
@@ -3207,7 +3210,7 @@ function escCard(){if(!(isAdmin()||isHeadPmo()))return "";const L=pendAll().filt
   return `<div class="card mb esc-card"><div class="cr-h"><h2>${sIco("stop","s-ico sm")} ${esc(t("escTitle"))}</h2><span class="psub">${esc(t("escSub",{n:num(gov().escalate),h:whoName(gov().headPmo)||t("headPmo")}))}</span></div>
    ${L.sort((a,b)=>b.age-a.age).map(x=>`<div class="ap-item"><div class="ap-h">${lbl(x)}${ageChip(x)}<span class="psub">${esc(t("stage_"+x.stage))}</span><button class="btn sm" style="margin-inline-start:auto" data-act="${x.kind==="change"?"cr-open":"open-project"}" data-id="${esc(x.kind==="change"?x.id:x.pid)}">${esc(t("crReview"))}</button></div></div>`).join("")}</div>`}
 function recApCard(){if(!isAdmin())return "";const L=(S.recovery||[]).filter(r=>r.status==="submitted");if(!L.length)return "";
-  return `<div class="card mb"><div class="cr-h"><h2>${esc(t("recApTitle"))}</h2><span class="psub">${esc(t("recApSub"))}</span></div>${L.map(r=>{const p=projById(r.projectId);const mine=sameP(r.by,ME());return `<div class="ap-item"><div class="ap-h"><span class="pchip num">${esc(p?p.code:"")}</span><b>${esc(p?pname(p):"")}</b>${ageChip(pendOf("recovery",r.id))}<span class="psub">${esc(whoName(r.by))} · ${esc(t("recBy"))} ${fdate(r.recoverBy)}</span><span class="ap-act" style="margin-inline-start:auto">${mine?`<span class="psub">${esc(t("sodOwn"))}</span>`:`<button class="btn sm primary" data-act="rec-ok" data-id="${esc(r.id)}">✓ ${esc(t("recAccept"))}</button><button class="btn sm" data-act="rec-ret" data-id="${esc(r.id)}">↩ ${esc(t("apReturn"))}</button>`}</span></div><div class="rec-txt">${esc(r.actions||"")}</div>${r.support?`<div class="psub">${esc(t("recSupport"))}: ${esc(r.support)}</div>`:""}</div>`}).join("")}</div>`}
+  return `<div class="card mb"><div class="cr-h"><h2>${esc(t("recApTitle"))}</h2><span class="psub">${esc(t("recApSub"))}</span></div>${L.map(r=>{const p=projById(r.projectId);const mine=selfBlock(r.by);return `<div class="ap-item"><div class="ap-h"><span class="pchip num">${esc(p?p.code:"")}</span><b>${esc(p?pname(p):"")}</b>${ageChip(pendOf("recovery",r.id))}<span class="psub">${esc(whoName(r.by))} · ${esc(t("recBy"))} ${fdate(r.recoverBy)}</span><span class="ap-act" style="margin-inline-start:auto">${mine?`<span class="psub">${esc(t("sodOwn"))}</span>`:`<button class="btn sm primary" data-act="rec-ok" data-id="${esc(r.id)}">✓ ${esc(t("recAccept"))}</button><button class="btn sm" data-act="rec-ret" data-id="${esc(r.id)}">↩ ${esc(t("apReturn"))}</button>`}</span></div><div class="rec-txt">${esc(r.actions||"")}</div>${r.support?`<div class="psub">${esc(t("recSupport"))}: ${esc(r.support)}</div>`:""}</div>`}).join("")}</div>`}
 function vApprovals(){const sc=apScope(),c=k=>sc.filter(u=>(u.status||"approved")===k).length,f=S.apFilter||(S.role==="pm"?"returned":"pending");
   const ids=new Set(sc.map(u=>u.projectId));const P=pendAll().filter(x=>ids.has(x.pid)||x.kind!=="update"),late=P.filter(x=>x.late).length;
   const strip=dlgBar()+escCard()+recApCard()+snStrip([{ico:"inbox",val:num(c("pending")),lbl:t("ap_pending"),act:"apf",v:"pending",tone:c("pending")?"amber":"grey",on:f==="pending"},
@@ -3285,9 +3288,9 @@ function crLeadOf(p){if(!p)return "";const a=(S.access||[]).find(x=>x.role==="le
 function crScope(){return (S.changes||[]).filter(c=>{const p=projById(c.projectId);if(!p)return false;
   if(S.role==="pmo"||S.role==="executive"||leadOK(p)||(S.dlgPm&&S.dlgPm.has(p.id)))return true;if(S.role==="lead")return leadMatch(p,S.leadName);if(S.role==="pm")return S.myProjects.has(p.id);return false})}
 function crCanEdit(c){return !!c&&S.canWrite&&["draft","returned"].includes(c.status)&&canP(c.projectId)}
-function crCanDecide(c){if(!c||!S.canWrite)return false;const p=projById(c.projectId);if(!p)return false;if(sameP(c.createdBy,ME()))return false;
-  if(c.status==="lead")return S.role==="pmo"||leadOK(p);
-  if(c.status==="pmo")return S.role==="pmo";return false}
+function crCanDecide(c){if(!c||!S.canWrite)return false;const p=projById(c.projectId);if(!p)return false;if(selfBlock(c.createdBy))return false;
+  if(c.status==="lead")return S.role==="pmo"||leadOK(p)||ownerFull();
+  if(c.status==="pmo")return S.role==="pmo"||ownerFull();return false}
 const crCanNpc=c=>!!c&&isAdmin()&&["npc","approved","rejected"].includes(c.status);
 const crPendingMine=()=>crScope().filter(crCanDecide);
 const crReturnedMine=()=>S.role==="pm"?crScope().filter(c=>c.status==="returned"):[];
@@ -3704,7 +3707,7 @@ function vKpis(){
   return kTop+head+charts+(groups||`<div class="card"><div class="empty"><h3>${esc(t("kpiNone"))}</h3></div></div>`)}
 const kpiDue=d=>!!d.ownerEmail&&(!d.curAt||days(parseD(String(d.curAt).slice(0,10)),TODAY)>92);
 const kpiSoChip=d=>{const so=d&&d.signoff;return so?` <span class="chip so-${so.status}" data-tip="${esc(so.status==="approved"?t("kpiSignedBy",{n:whoName(so.by),d:fdate(so.at)}):t("kpiSignWait",{n:whoName(d.enteredBy)||"—"}))}">${so.status==="approved"?"✓ "+esc(t("kpiSoOk")):esc(t("kpiSoWait"))}</span>`:""};
-async function kpiSign(id){const d=kpiDoc(id);const so=d.signoff;if(!so||so.status!=="pending"||sameP(d.enteredBy,ME())||!(isHeadPmo()||(S.isOwner&&!S.ownerTest)))return;
+async function kpiSign(id){const d=kpiDoc(id);const so=d.signoff;if(!so||so.status!=="pending"||selfBlock(d.enteredBy)||!isHeadPmo())return;
   try{await putDoc("kpis",{...d,signoff:{status:"approved",by:ME(),at:nowIso(),baseline:d.baseline,target:d.target}});toast(t("kpiSigned"))}catch(e){}}
 function kpiValForm(id){const d=kpiDoc(id);if(!(sameP(d.ownerEmail,ME())||kpiEditor()))return;
   showModal(`<form id="frm" novalidate><div class="m-head"><div><h3>${esc(t("kpiValUpd"))}</h3><div class="psub">${esc(id)}</div></div><button type="button" class="x" data-act="close-modal">✕</button></div>
@@ -3717,7 +3720,7 @@ function kpiDetail(k,c,d){const cat=k.cat;
   const meta=cat==="ministry"?`<div class="psub" style="margin-bottom:8px">${k.sector?esc(t("kpiSector"))+": <b>"+esc(k.sector)+"</b> · ":""}${esc(k.objective||"")}${k.init&&k.init.length?" · "+esc(k.init.join(" · ")):""}</div>`:"";
   const rows=c.L.slice().sort((a,b)=>b.w-a.w||String(a.p.code).localeCompare(String(b.p.code),undefined,{numeric:true})).map(x=>{const m=metrics(x.p);const mine=S.role==="lead"&&leadMatch(x.p,S.leadName);
     return `<tr class="clickable ${mine?"mine":""}" data-act="open-project" data-id="${esc(x.p.id)}"><td class="num">${esc(x.p.code)}</td><td>${esc(pname(x.p))}</td>${cat==="strategic"?`<td><span class="imp imp${x.w}">${esc(t("kpiImp"+x.w))}</span></td>`:""}<td style="min-width:150px">${progBar(m)}</td><td>${statusChip(ST(x.p))}</td><td>${esc(tv(x.p.sponsor)||"—")}</td></tr>`}).join("");
-  const so=d.signoff,canSign=so&&so.status==="pending"&&(isHeadPmo()||(S.isOwner&&!S.ownerTest))&&!sameP(d.enteredBy,ME());
+  const so=d.signoff,canSign=so&&so.status==="pending"&&isHeadPmo()&&!selfBlock(d.enteredBy);
   const own=sameP(d.ownerEmail,ME())||isAdmin();
   const edit=`${kpiEditor()?`<button class="btn sm" data-act="kpi-edit" data-id="${esc(k.id)}">✎ ${esc(t("kpiEdit"))}</button>`:""}${own&&!kpiEditor()?`<button class="btn sm" data-act="kpi-val" data-id="${esc(k.id)}">✎ ${esc(t("kpiValUpd"))}</button>`:""}${canSign?`<button class="btn sm primary" data-act="kpi-sign" data-id="${esc(k.id)}">✓ ${esc(t("kpiSign"))}</button>`:""}`;
   const gl=`<div class="gov-bar ${so&&so.status==="approved"?"ok":""}"><span>${sIco("file","s-ico sm")} ${so?so.status==="approved"?esc(t("kpiSignedBy",{n:whoName(so.by),d:fdate(so.at)})):esc(t("kpiSignWait",{n:whoName(d.enteredBy)||"—"})):esc(t("kpiNoBase"))}${d.ownerEmail?` · ${esc(t("kpiOwnerEmail"))}: <b>${esc(whoName(d.ownerEmail)||d.ownerEmail)}</b>`:` · <span class="psub">${esc(t("kpiNoOwner"))}</span>`}${kpiDue(d)?` · <span class="age late">${esc(t("kpiValDue"))}</span>`:d.curAt?` · <span class="psub">${esc(t("kpiValAt",{d:fdate(d.curAt)}))}</span>`:""}</span>${canSign||sameP(d.enteredBy,ME())&&so&&so.status==="pending"?`<span class="psub">${esc(canSign?"":t("sodOwn"))}</span>`:""}</div>`;
@@ -3744,8 +3747,8 @@ function kpiEdit(id){const k=[...(KPIS.strategic||[]).map(x=>({...x,cat:"strateg
 /* ================= project closure ================= */
 const clOf=pid=>(S.closures||[]).filter(c=>c.projectId===pid).sort((a,b)=>String(b.requestedAt).localeCompare(String(a.requestedAt)))[0];
 function clApproverName(p){return crLeadOf(p)||""}
-function clCanDecide(c){if(!c||c.status!=="pending"||!S.canWrite)return false;const p=projById(c.projectId);if(!p)return false;if(sameP(c.requestedBy,ME()))return false;
-  if(S.role==="pmo")return true;if(leadOK(p))return !!crLeadOf(p);return false}
+function clCanDecide(c){if(!c||c.status!=="pending"||!S.canWrite)return false;const p=projById(c.projectId);if(!p)return false;if(selfBlock(c.requestedBy))return false;
+  if(S.role==="pmo"||ownerFull())return true;if(leadOK(p))return !!crLeadOf(p);return false}
 const clPendingMine=()=>(S.closures||[]).filter(clCanDecide);
 const clReturnedMine=()=>S.role==="pm"?(S.closures||[]).filter(c=>c.status==="returned"&&S.myProjects.has(c.projectId)&&clOf(c.projectId)===c):[];
 function clDeliverables(p){return wpGroups(actsOf(p.id)).map(([wp,l])=>({wp,prog:Math.round(mean(l.map(a=>clamp(+a.pr||0,0,100)))),acts:l.length,done:l.filter(a=>actState(a)==="done").length}))}

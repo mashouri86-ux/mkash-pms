@@ -186,6 +186,7 @@ public static class GovernanceRules
 
     public static async Task<Refusal?> CheckDeleteAsync(string collection, string id, JsonObject? old, bool owner, ProjectAccess access, CancellationToken ct)
     {
+        if (owner) return null; // the system owner has full authority
         if (collection == "cycles" && !owner) return new(403, "A published cycle is frozen and can't be deleted.");
         if (ProjectScoped.Contains(collection) && old is not null && !await access.CanWriteAsync(ProjectOf(collection, id, old), ct))
             return new(403, "You can only change projects you manage, lead or are covering for.");
