@@ -12,6 +12,8 @@ namespace MKAsh.Api.Data;
 ///  8. a locked baseline's planned dates and activities change only by the PMO (after a change request);
 ///  3. a published reporting cycle is frozen and takes no more submissions;
 /// 10. critical risks (score 15 or more) need an owner, a mitigation and a due date;
+/// decisions and meetings are recorded by the PMO (a decision's owner may add their own update);
+/// issues follow project scope, and only the PMO escalates one to the steering committee;
 /// 11. delegations: the PMO delegates anyone's duties; a sector lead may delegate their own approvals;
 ///  9. a KPI's named owner may update its current value and its values by year (and nothing else);
 ///  a project's budget (the re-estimated budget) is set only by the PMO, directly or through an approved change request.
@@ -22,6 +24,7 @@ public static class GovernanceRules
     public static readonly HashSet<string> ProjectScoped = new(StringComparer.Ordinal)
     {
         "projects", "plans", "risks", "milestones", "evidence", "updates", "changes", "closures", "recovery",
+        "issues",
     };
 
     public sealed record Refusal(int Status, string Error);
@@ -43,6 +46,33 @@ public static class GovernanceRules
         var b = neu.DeepClone().AsObject();
         foreach (var k in free) { a.Remove(k); b.Remove(k); }
         return JsonNode.DeepEquals(a, b);
+    }
+
+    /// <summary>
+    /// Decisions are recorded by the PMO. The person a decision is assigned to may add their own update
+    /// (a note, and "done on my side") and change nothing else.
+    /// </summary>
+    public static bool IsDecisionOwnerUpdate(JsonObject? old, JsonObject neu, string email)
+    {
+        if (old is null || !Same(S(old, "assignedEmail"), email) || !Same(S(neu, "assignedEmail"), email)) return false;
+        string[] free = { "ownerNote", "ownerNoteAt", "ownerDone", "updatedAt", "by" };
+        var a = old.DeepClone().AsObject();
+        var b = neu.DeepClone().AsObject();
+        foreach (var k in free) { a.Remove(k); b.Remove(k); }
+        return JsonNode.DeepEquals(a, b);
+    }
+
+    /// <summary>
+    /// A sector lead may record and update decisions on projects in their own sector (before and after the change).
+    /// Deleting a decision stays with the PMO.
+    /// </summary>
+    public static async Task<bool> IsLeadSectorDecisionAsync(JsonObject? old, JsonObject neu, ProjectAccess access, CancellationToken ct)
+    {
+        var scope = await access.GetAsync(ct);
+        if (scope.LeadProjects.Count == 0) return false;
+        var pid = S(neu, "projectId");
+        if (pid.Length == 0 || !scope.LeadProjects.Contains(pid)) return false;
+        return old is null || scope.LeadProjects.Contains(S(old, "projectId"));
     }
 
     public static async Task<Refusal?> CheckPutAsync(string collection, string id, JsonObject neu, JsonObject? old,
@@ -108,6 +138,11 @@ public static class GovernanceRules
         // Project budget: PMO only
         if (collection == "projects" && !admin && Num(neu["budget"]) != Num(old?["budget"]))
             return new(403, "Only the PMO can change a project's budget.");
+
+        // Issues: only the PMO escalates an issue to the steering committee (or takes it back).
+        if (collection == "issues" && !admin && !JsonNode.DeepEquals(old?["steering"], neu["steering"]) &&
+            !(old?["steering"] is null && neu["steering"] is JsonValue sv && sv.TryGetValue<bool>(out var sb) && !sb))
+            return new(403, "Only the PMO escalates an issue to the steering committee.");
 
         // 10. Critical risks
         if (collection == "risks")
