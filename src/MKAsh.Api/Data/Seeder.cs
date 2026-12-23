@@ -48,6 +48,64 @@ public class Seeder(PmsDbContext db, ILogger<Seeder> log)
     }
 
     /// <summary>
+    /// Brings the KPI values in database/seed/docs/kpis.json into a database that already has data
+    /// (the first load only fills an empty database). Each record carries a "src" tag; a record already
+    /// carrying the same tag is left alone, so this runs once per KPI update.
+    ///   - KPI never touched by a person (last written by "seed" or "setup"): replaced by the new values.
+    ///   - KPI a person has edited: their values stay; only fields that are still empty are filled in.
+    ///   - KPI missing: added. A KPI someone deleted stays deleted.
+    /// </summary>
+    public async Task UpdateKpisAsync(string dir, CancellationToken ct = default)
+    {
+        var file = Path.Combine(dir, "kpis.json");
+        if (!File.Exists(file)) return;
+        if (JsonNode.Parse(await File.ReadAllTextAsync(file, ct)) is not JsonArray arr) return;
+        var now = DateTime.UtcNow;
+        var existing = await db.Docs.Where(d => d.Collection == "kpis").ToDictionaryAsync(d => d.Id, ct);
+        int added = 0, replaced = 0, filled = 0;
+        foreach (var r in arr.OfType<JsonObject>())
+        {
+            var id = r["id"]?.ToString();
+            var src = r["src"]?.ToString();
+            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(src)) continue;
+            var o = (JsonObject)r.DeepClone();
+            o.Remove("id");
+            if (!existing.TryGetValue(id, out var doc))
+            {
+                db.Docs.Add(doc = new Doc { Collection = "kpis", Id = id, Json = o.ToJsonString(), Version = now.Ticks, UpdatedAt = now, UpdatedBy = "seed" });
+                db.History.Add(MKAsh.Api.Services.ChangeHistory.Entry("kpis", id, "create", null, doc.Json, "seed", now));
+                existing[id] = doc;
+                added++;
+                continue;
+            }
+            if (doc.Deleted) continue;
+            var cur = JsonNode.Parse(doc.Json) as JsonObject ?? new JsonObject();
+            if (cur["src"]?.ToString() == src) continue;
+            var oldJson = doc.Json;
+            if (doc.UpdatedBy is "seed" or "setup") { cur = o; replaced++; }
+            else
+            {
+                foreach (var (k, v) in o)
+                {
+                    var c = cur[k];
+                    var empty = c is null || (c is JsonValue cv && cv.TryGetValue<string>(out var str) && str.Length == 0) || (c is JsonObject co && co.Count == 0);
+                    if (empty && v is not null) cur[k] = v.DeepClone();
+                }
+                cur["src"] = src;
+                filled++;
+            }
+            doc.Json = cur.ToJsonString();
+            doc.Version = Math.Max(now.Ticks, doc.Version + 1);
+            doc.UpdatedAt = now;
+            if (doc.UpdatedBy is "seed" or "setup") doc.UpdatedBy = "seed";
+            db.History.Add(MKAsh.Api.Services.ChangeHistory.Entry("kpis", id, "update", oldJson, doc.Json, "seed", now));
+        }
+        if (added + replaced + filled == 0) return;
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("KPI update: {Added} added, {Replaced} replaced, {Filled} kept (edited by a person; empty fields filled).", added, replaced, filled);
+    }
+
+    /// <summary>
     /// Pms:KpiEditors: make sure each listed person is on the Users list (as an executive, if they are new)
     /// and marked as able to edit every KPI. Runs on every start; the setting is the source of truth.
     /// </summary>

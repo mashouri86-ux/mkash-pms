@@ -23,6 +23,8 @@ check "First person to sign in is the owner" '[ "$(as $owner $BASE/api/me | jq -
 check "Second person is not" '[ "$(as $other $BASE/api/me | jq -r .isOwner)" = false ]'
 check "Dashboard page is served with the system data layer" 'as $owner $BASE/ > $J/index.html && grep -q "system/claude-shim.js" $J/index.html'
 check "Dashboard data files are served" '[ "$(code $owner $BASE/data/kpis.json)" = 200 ]'
+check "KPI list follows the Nov 2026 KPI presentation (19 national, 13 ministry + 4 proposed)" '[ "$(as $owner $BASE/data/kpis.json | jq -c "[(.strategic|length),(.ministry|length),([.ministry[]|select(.proposed)]|length)]")" = "[19,17,4]" ]'
+check "Seeded KPI values come from the presentation (volunteering 143 in 2023)" '[ "$(as $owner $BASE/api/docs/kpis | jq -r ".docs[]|select(.id==\"SD.5.K.1\")|.data|\"\(.current) \(.curYear) \(.src)\"")" = "143 2023 kpi-deck-2026-11" ]'
 check "Change requests list loads (not confused with live updates)" '[ "$(as $owner $BASE/api/docs/changes | jq ".docs | type")" = "\"array\"" ]'
 check "57 projects loaded (50 active + archived/merged)" '[ "$(as $owner $BASE/api/docs/projects | jq ".docs | length")" = 57 ]'
 check "55 work plans loaded" '[ "$(as $owner $BASE/api/docs/plans | jq ".docs | length")" = 55 ]'

@@ -259,6 +259,10 @@ with sync_playwright() as p:
     # ---------- 4d. KPI value ----------
     pmo.evaluate("location.hash='#kpis'"); pmo.wait_for_timeout(800)
     kid = pmo.evaluate("KPIS&&KPIS.strategic[0].id")
+    pmo.evaluate("S.kpiCat='ministry';S.kpiOpen='MK.P.1';render()"); pmo.wait_for_timeout(500)
+    check("Ministry KPIs show their code, proposed tag and indicator card",
+          pmo.evaluate("[...document.querySelectorAll('.kpi-t td.num')].some(td=>td.textContent.trim()==='5.1.1')&&!!document.querySelector('.kt-prop')&&!!document.querySelector('.kpi-card')"))
+    pmo.evaluate("S.kpiCat='strategic';S.kpiOpen=null;render()"); pmo.wait_for_timeout(300)
     pmo.evaluate(f"kpiEdit('{kid}')"); pmo.wait_for_timeout(400)
     pmo.fill("#frm [name=baseline]", "60"); pmo.fill("#frm [name=target]", "80"); pmo.fill("#frm [name=current]", "66")
     pmo.click("#frm button.primary"); pmo.wait_for_timeout(1200)

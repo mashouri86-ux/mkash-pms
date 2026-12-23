@@ -36,6 +36,8 @@ Variance = progress − planned.
 - A stored status (On hold, Completed, Closed, Cancelled) always wins.
 
 ## KPIs
+- **KPI list** (Dec 2026): from the PMO's presentation «مؤشرات الأداء الاستراتيجية والوزارية» (Nov 2026 working draft): 19 national (NPC) KPIs and 13 ministry KPIs plus 4 proposed ones. Each KPI carries its indicator card (definition, formula, data source, owner, frequency) and a data status: available, partial or not yet. Ministry KPIs keep the project links of the matching KPI in the strategy annex. The values (baselines, 2030 targets, latest values and yearly series) wait for the head of the PMO's sign-off.
+- When the server starts with seeding on, it brings in updated KPI values once: KPIs nobody has edited take the new values; KPIs a person has edited keep their values and only get the fields that are still empty.
 - Delivery = impact-weighted progress of linked projects (high 3, medium 2, low 1; Ministry KPIs use 1 for all).
 - Closed and completed projects count as 100%.
 - Status uses the same bands. It is Completed when every linked project is done.
