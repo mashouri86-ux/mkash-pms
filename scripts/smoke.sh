@@ -68,11 +68,11 @@ check "6. ...but not a project in another sector (403)" '[ "$(put $lead risks/r-
 check "6. A project manager can't create a new project (403)" '[ "$(put $pm projects/p-new "{\"code\":\"9.9.9\",\"name\":\"x\"}")" = 403 ]'
 check "10. A critical risk without owner, mitigation and due date is refused (400)" '[ "$(put $pm risks/r-crit "{\"projectId\":\"$P1\",\"title\":\"Critical\",\"probability\":5,\"impact\":4}")" = 400 ]'
 check "10. ...and accepted once they are filled in" '[ "$(put $pm risks/r-crit "{\"projectId\":\"$P1\",\"title\":\"Critical\",\"probability\":5,\"impact\":4,\"owner\":\"PM\",\"mitigation\":\"Weekly review\",\"due\":\"2026-12-31\"}")" = 204 ]'
-check "7. A new update can't arrive already approved (403)" '[ "$(put $owner updates/u-auto "{\"projectId\":\"$P1\",\"by\":\"owner@example.org\",\"status\":\"approved\"}")" = 403 ]'
+check "7. A new update can't arrive already approved (403)" '[ "$(put $other updates/u-auto "{\"projectId\":\"$P1\",\"by\":\"someone@example.org\",\"status\":\"approved\"}")" = 403 ]'
 check "7. A project manager's update waits for approval" '[ "$(put $pm updates/u-1 "{\"projectId\":\"$P1\",\"by\":\"pm@example.org\",\"at\":\"2026-11-25T08:00:00Z\",\"status\":\"pending\"}")" = 204 ]'
 check "7. They can't approve their own update (403)" '[ "$(put $pm updates/u-1 "{\"projectId\":\"$P1\",\"by\":\"pm@example.org\",\"at\":\"2026-11-25T08:00:00Z\",\"status\":\"approved\"}")" = 403 ]'
 check "7. The sector lead can approve it" '[ "$(put $lead updates/u-1 "{\"projectId\":\"$P1\",\"by\":\"pm@example.org\",\"at\":\"2026-11-25T08:00:00Z\",\"status\":\"approved\",\"reviewedBy\":\"lead@example.org\"}")" = 204 ]'
-check "7. A change request can't be approved by the person who raised it (403)" '[ "$(put $owner changes/c-1 "{\"projectId\":\"$P1\",\"createdBy\":\"owner@example.org\",\"status\":\"lead\"}")" = 204 ] && [ "$(put $owner changes/c-1 "{\"projectId\":\"$P1\",\"createdBy\":\"owner@example.org\",\"status\":\"pmo\"}")" = 403 ]'
+check "7. A change request can't be approved by the person who raised it (403)" '[ "$(put $other changes/c-1 "{\"projectId\":\"$P1\",\"createdBy\":\"someone@example.org\",\"status\":\"lead\"}")" = 204 ] && [ "$(put $other changes/c-1 "{\"projectId\":\"$P1\",\"createdBy\":\"someone@example.org\",\"status\":\"pmo\"}")" = 403 ]'
 as $owner $BASE/api/docs/plans | jq ".docs[] | select(.id==\"$P1\") | .data" > $J/plan.json
 jq '. + {baseline:{at:"2026-11-25T08:00:00Z",by:"owner@example.org",acts:{}}}' $J/plan.json > $J/plan-bl.json
 check "8. The PMO can lock a baseline" '[ "$(put $owner plans/$P1 "$(cat $J/plan-bl.json)")" = 204 ]'
@@ -81,7 +81,7 @@ check "8. ...or remove an activity (403)" '[ "$(put $pm plans/$P1 "$(jq "del(.ac
 check "8. ...or change the baseline itself (403)" '[ "$(put $pm plans/$P1 "$(jq "del(.baseline)" $J/plan-bl.json)")" = 403 ]'
 check "8. ...but can still update progress" '[ "$(put $pm plans/$P1 "$(jq ".acts[0].pr=7" $J/plan-bl.json)")" = 204 ]'
 check "3. The PMO publishes a cycle" '[ "$(put $owner cycles/2026-smoke "{\"period\":\"2026-smoke\",\"label\":\"Smoke\"}")" = 204 ]'
-check "3. A published cycle is frozen (403)" '[ "$(put $owner cycles/2026-smoke "{\"period\":\"2026-smoke\",\"label\":\"Changed\"}")" = 403 ]'
+check "3. A published cycle is frozen (403)" '[ "$(put $other cycles/2026-smoke "{\"period\":\"2026-smoke\",\"label\":\"Changed\"}")" = 403 ]'
 check "3. Submissions for a published cycle are refused (403)" '[ "$(put $pm plans/$P1 "$(jq ".acts[0].pr=7 | .submitted={period:\"2026-smoke\",at:\"2026-11-25T09:00:00Z\",by:\"pm@example.org\"}" $J/plan-bl.json)")" = 403 ]'
 check "11. Someone not covering can't change the project (403)" '[ "$(put $cover risks/r-cv "{\"projectId\":\"$P1\",\"title\":\"Cover\"}")" = 403 ]'
 check "11. A project manager can't hand their duties to someone (403)" '[ "$(put $pm delegations/dl-pm "{\"kind\":\"pm\",\"from\":\"pm@example.org\",\"to\":\"cover@example.org\",\"projects\":[\"$P1\"],\"start\":\"2020-01-01\",\"end\":\"2099-12-31\"}")" = 403 ]'
@@ -91,8 +91,9 @@ check "11. A sector lead can delegate their own approvals" '[ "$(put $lead deleg
 check "9. The PMO names a KPI owner" '[ "$(put $owner kpis/K-SMOKE "{\"target\":10,\"current\":1,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 204 ]'
 check "9. The KPI owner can update its current value" '[ "$(put $pm kpis/K-SMOKE "{\"target\":10,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 204 ]'
 check "9. ...but not its target (403)" '[ "$(put $pm kpis/K-SMOKE "{\"target\":20,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"pending\"}}")" = 403 ]'
-check "7/9. Whoever entered a baseline can't sign it off (403)" '[ "$(put $owner kpis/K-SMOKE "{\"target\":10,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"owner@example.org\"}}")" = 403 ]'
+check "7/9. Whoever entered a baseline can't sign it off (403)" '[ "$(put $other kpis/K-SMOKE "{\"target\":10,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"someone@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"someone@example.org\"}}")" = 403 ]'
 check "7/9. Another PMO member can" '[ "$(put $other kpis/K-SMOKE "{\"target\":10,\"current\":2,\"ownerEmail\":\"pm@example.org\",\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"someone@example.org\"}}")" = 204 ]'
+check "Owner has full authority: approves their own update, changes a published cycle, signs off a KPI they entered" '[ "$(put $owner updates/u-own "{\"projectId\":\"$P1\",\"by\":\"owner@example.org\",\"status\":\"approved\"}")" = 204 ] && [ "$(put $owner cycles/2026-smoke "{\"period\":\"2026-smoke\",\"label\":\"Owner edit\"}")" = 204 ] && [ "$(put $owner kpis/K-OWN "{\"target\":5,\"enteredBy\":\"owner@example.org\",\"signoff\":{\"status\":\"approved\",\"by\":\"owner@example.org\"}}")" = 204 ]'
 kped=$J/kped.txt; kped2=$J/kped2.txt; signin wyhmed@msdf.gov.qa $kped
 check "KPI editor from the settings (Wided) is registered and can edit KPIs" '[ "$(as $kped $BASE/api/me | jq -r .registered)" = true ] && [ "$(as $kped $BASE/api/me | jq -r .kpiEditor)" = true ]'
 check "...and is on the Users list, marked as a KPI editor" '[ "$(as $owner $BASE/api/docs/access | jq "[.docs[].data | select(.email==\"wyhmed@msdf.gov.qa\" and .kpiEditor==true)] | length")" = 1 ]'

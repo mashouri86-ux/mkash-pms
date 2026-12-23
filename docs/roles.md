@@ -46,6 +46,7 @@ Only people added to Tamkeen get any data. That means an owner, anyone on the Us
 | Who | Can change |
 |---|---|
 | Owner / PMO | Everything, on every project ("super users"); users, settings, KPIs, baselines, published cycles, delegations |
+| Owner (full authority, Dec 2026) | Everything the PMO can do, plus approving their own items; no governance rule blocks the owner. Changes stay in the history |
 | Head of the PMO | As PMO, plus KPI sign-off and the escalated-items list |
 | Project manager | Their own projects (and any they cover for through a delegation) |
 | Sector lead | Projects in their sector: approvals, risks, closure decisions; can delegate their own approvals |

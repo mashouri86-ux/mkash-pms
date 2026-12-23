@@ -79,11 +79,14 @@ public class DocsController(PmsDbContext db, Account me, ProjectAccess access) :
         if (CheckConflict(doc) is { } conflict) return conflict;
         var old = doc is { Deleted: false } ? JsonNode.Parse(doc.Json) as JsonObject : null;
         var admin = await me.IsAdminAsync(ct);
-        if (DocsRules.AdminOnly.Contains(collection) && !admin &&
+        // The system owner has full authority (Dec 2026): no PMO-only, scope, self-approval or freeze rule applies.
+        // Every change is still recorded in the history under their email.
+        var owner = await me.IsOwnerAsync(ct);
+        if (!owner && DocsRules.AdminOnly.Contains(collection) && !admin &&
             !(collection == "kpis" && (GovernanceRules.IsKpiOwnerValueUpdate(old, neu, me.Email) || await me.IsKpiEditorAsync(ct))) &&
             !(collection == "decisions" && (GovernanceRules.IsDecisionOwnerUpdate(old, neu, me.Email) || await GovernanceRules.IsLeadSectorDecisionAsync(old, neu, access, ct))))
             return StatusCode(403, new { error = "Only the PMO can change this." });
-        var refusal = await GovernanceRules.CheckPutAsync(collection, id, neu, old, me.Email, admin, access, db, ct);
+        var refusal = owner ? null : await GovernanceRules.CheckPutAsync(collection, id, neu, old, me.Email, admin, access, db, ct);
         if (refusal is not null) return StatusCode(refusal.Status, new { error = refusal.Error });
 
         var now = DateTime.UtcNow;
